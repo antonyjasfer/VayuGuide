@@ -1,0 +1,20 @@
+# Keep the build context small and free of secrets.
+node_modules
+.next
+out
+coverage
+.git
+.github
+.superpowers
+docs
+tests
+*.md
+!README.md
+.env
+.env.*
+!.env.example
+npm-debug.log*
+*.tsbuildinfo
+Dockerfile
+.dockerignore
+cloudbuild.yaml

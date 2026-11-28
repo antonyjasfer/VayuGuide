@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Clock, RefreshCw, ShieldCheck, Wind } from "lucide-react";
 import type { AqiSnapshot } from "@/lib/domain/types";
 import { getCategoryMetadata } from "@/lib/domain/naqi";
@@ -13,8 +14,15 @@ interface AqiOverviewProps {
 
 /**
  * Displays live Indian CPCB NAQI telemetry, pollutant breakdown, IST timestamp, and 24h chart.
+ * Memoised: profile edits re-render the workspace, but this (SVG-heavy) panel only depends
+ * on the snapshot, so it skips those renders.
  */
-export function AqiOverview({ aqi, isLoading, error, onRefresh }: AqiOverviewProps) {
+export const AqiOverview = memo(function AqiOverview({
+  aqi,
+  isLoading,
+  error,
+  onRefresh,
+}: AqiOverviewProps) {
   const meta = aqi ? getCategoryMetadata(aqi.cpcbAqi) : null;
 
   return (
@@ -135,4 +143,4 @@ export function AqiOverview({ aqi, isLoading, error, onRefresh }: AqiOverviewPro
       </div>
     </section>
   );
-}
+});

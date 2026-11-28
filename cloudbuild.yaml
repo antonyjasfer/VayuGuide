@@ -1,0 +1,36 @@
+# Google Cloud Build → Artifact Registry → Cloud Run.
+# Prerequisites (one-time):
+#   gcloud artifacts repositories create vayuguide --repository-format=docker --location=asia-south1
+#   printf '%s' "$GEMINI_API_KEY" | gcloud secrets create gemini-api-key --data-file=-
+# Run: gcloud builds submit --config cloudbuild.yaml
+substitutions:
+  _REGION: asia-south1
+  _SERVICE: vayuguide
+  _REPO: vayuguide
+steps:
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$BUILD_ID
+      - .
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: [push, "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$BUILD_ID"]
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$BUILD_ID
+      - --region=${_REGION}
+      - --port=8080
+      - --allow-unauthenticated
+      - --set-secrets=GEMINI_API_KEY=gemini-api-key:latest
+      - --memory=512Mi
+      - --max-instances=3
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$BUILD_ID
