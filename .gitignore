@@ -25,3 +25,13 @@ Thumbs.db
 
 # Local agent scratch
 /.superpowers/
+
+# Local demo recordings & media artifacts (keep repo < 10 MB)
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.avi
+*.mp3
+*.wav
+*.srt
