@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { TTLCache } from "@/lib/cache/ttlCache";
 import { SlidingWindowRateLimiter } from "@/lib/security/rateLimit";
 import { assertSafeUpstreamUrl, sanitizeUserText } from "@/lib/security/sanitize";
-import { chatRequestSchema } from "@/lib/ai/schemas";
+import { chatRequestSchema } from "@/lib/schemas";
 
 describe("Cache, rate limiter, sanitization & SSRF controls", () => {
   it("expires TTL cache entries and evicts oldest entry when full", () => {

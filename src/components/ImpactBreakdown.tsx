@@ -1,5 +1,5 @@
 import { Calculator, HeartPulse, Leaf } from "lucide-react";
-import type { ImpactBreakdownResult } from "@/lib/impact/calculator";
+import type { ImpactBreakdownResult } from "@/lib/domain/impact";
 
 interface ImpactBreakdownProps {
   impact: ImpactBreakdownResult | null;

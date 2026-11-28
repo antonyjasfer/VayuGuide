@@ -1,13 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { TTLCache } from "@/lib/cache/ttlCache";
-import type { AqiSnapshot, HourlyAqiPoint, PollutantReadings } from "@/lib/aqi/types";
-import {
-  analyzeHourlyWindows,
-  computeCpcbNaqi,
-  formatIstTimestamp,
-  getIstHourInfo,
-} from "@/lib/aqi/cpcb";
+import type { AqiSnapshot, HourlyAqiPoint, PollutantReadings } from "@/lib/domain/types";
+import { computeCpcbNaqi } from "@/lib/domain/naqi";
+import { formatIstTimestamp, getIstHourInfo } from "@/lib/domain/time";
+import { analyzeHourlyWindows } from "@/lib/domain/windows";
 import {
   assertSafeUpstreamUrl,
   sanitizeErrorMessage,
@@ -100,6 +97,10 @@ function buildHourlyForecastPoints(
   return points;
 }
 
+function optionalText(value: string | null): string | undefined {
+  return value ? sanitizeUserText(value, 100) : undefined;
+}
+
 /**
  * Fetches live air quality telemetry from Open-Meteo and computes Indian CPCB NAQI + 24h windows.
  */
@@ -108,10 +109,8 @@ export async function GET(request: Request): Promise<NextResponse> {
   const parsed = aqiQuerySchema.safeParse({
     lat: searchParams.get("lat"),
     lon: searchParams.get("lon"),
-    city: searchParams.get("city") ? sanitizeUserText(searchParams.get("city")!, 100) : undefined,
-    state: searchParams.get("state")
-      ? sanitizeUserText(searchParams.get("state")!, 100)
-      : undefined,
+    city: optionalText(searchParams.get("city")),
+    state: optionalText(searchParams.get("state")),
   });
 
   if (!parsed.success) {

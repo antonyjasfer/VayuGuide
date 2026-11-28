@@ -1,28 +1,32 @@
-import type { EvaluatorPreset } from "@/lib/aqi/types";
+import type { EvaluatorPreset } from "@/lib/domain/types";
 
-export const EVALUATOR_PRESETS: readonly EvaluatorPreset[] = [
-  {
-    id: "delhi-family",
-    label: "Delhi Winter Smog — Family with 2 Young Kids",
-    shortTag: "Delhi · Family",
-    location: {
-      id: 1273294,
-      name: "New Delhi",
-      state: "Delhi",
-      country: "India",
-      latitude: 28.6139,
-      longitude: 77.209,
-      displayName: "New Delhi, Delhi",
-    },
-    profile: {
-      persona: "family",
-      commuteMode: "car",
-      dailyDistanceKm: 14,
-      purifierStatus: "hepa",
-      sensitivity: "elderly_child",
-      language: "en",
-    },
+/** Default scenario: Delhi winter smog with a sensitive family household. */
+export const DEFAULT_PRESET: EvaluatorPreset = {
+  id: "delhi-family",
+  label: "Delhi Winter Smog — Family with 2 Young Kids",
+  shortTag: "Delhi · Family",
+  location: {
+    id: 1273294,
+    name: "New Delhi",
+    state: "Delhi",
+    country: "India",
+    latitude: 28.6139,
+    longitude: 77.209,
+    displayName: "New Delhi, Delhi",
   },
+  profile: {
+    persona: "family",
+    commuteMode: "car",
+    dailyDistanceKm: 14,
+    purifierStatus: "hepa",
+    sensitivity: "elderly_child",
+    language: "en",
+  },
+};
+
+/** One-click evaluator scenarios covering distinct personas and cities. */
+export const EVALUATOR_PRESETS: readonly EvaluatorPreset[] = [
+  DEFAULT_PRESET,
   {
     id: "mumbai-commuter",
     label: "Mumbai — Daily Office Commuter (18 km Petrol Car)",
@@ -90,5 +94,3 @@ export const EVALUATOR_PRESETS: readonly EvaluatorPreset[] = [
     },
   },
 ];
-
-export const DEFAULT_PRESET: EvaluatorPreset = EVALUATOR_PRESETS[0]!;

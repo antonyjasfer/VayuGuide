@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { calculateDirectImpact } from "@/lib/impact/calculator";
-import type { AqiSnapshot, UserProfile } from "@/lib/aqi/types";
+import { calculateDirectImpact } from "@/lib/domain/impact";
+import type { AqiSnapshot, UserProfile } from "@/lib/domain/types";
 
 const sampleAqi: AqiSnapshot = {
   location: {
@@ -27,6 +27,8 @@ const sampleAqi: AqiSnapshot = {
     safestOutdoorWindow: {
       startLabel: "02 PM",
       endLabel: "04 PM",
+      startHourIst: 14,
+      endHourIst: 16,
       avgAqi: 245,
       avgPm25: 103.5,
       reason: "Midday dispersion",
@@ -34,6 +36,8 @@ const sampleAqi: AqiSnapshot = {
     safeVentilationWindow: {
       startLabel: "02 PM",
       endLabel: "04 PM",
+      startHourIst: 14,
+      endHourIst: 16,
       avgAqi: 245,
       avgPm25: 103.5,
       reason: "Brief purge",
@@ -41,6 +45,8 @@ const sampleAqi: AqiSnapshot = {
     peakSmogWindow: {
       startLabel: "08 PM",
       endLabel: "11 PM",
+      startHourIst: 14,
+      endHourIst: 16,
       avgAqi: 365,
       avgPm25: 205,
       reason: "Evening inversion",

@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  analyzeHourlyWindows,
-  calculateSubIndex,
-  computeCpcbNaqi,
-  formatIstTimestamp,
-  getCpcbCategoryMetadata,
-} from "@/lib/aqi/cpcb";
-import type { HourlyAqiPoint } from "@/lib/aqi/types";
+import { calculateSubIndex, computeCpcbNaqi, getCategoryMetadata } from "@/lib/domain/naqi";
+import { formatIstTimestamp } from "@/lib/domain/time";
+import { analyzeHourlyWindows } from "@/lib/domain/windows";
+import type { HourlyAqiPoint } from "@/lib/domain/types";
 
 describe("CPCB NAQI calculator", () => {
   it("computes exact PM2.5 sub-indices across official CPCB breakpoints", () => {
@@ -63,12 +59,12 @@ describe("CPCB NAQI calculator", () => {
   });
 
   it("maps CPCB AQI ranges to all 6 categories", () => {
-    expect(getCpcbCategoryMetadata(40).category).toBe("Good");
-    expect(getCpcbCategoryMetadata(85).category).toBe("Satisfactory");
-    expect(getCpcbCategoryMetadata(150).category).toBe("Moderate");
-    expect(getCpcbCategoryMetadata(260).category).toBe("Poor");
-    expect(getCpcbCategoryMetadata(340).category).toBe("Very Poor");
-    expect(getCpcbCategoryMetadata(450).category).toBe("Severe");
+    expect(getCategoryMetadata(40).category).toBe("Good");
+    expect(getCategoryMetadata(85).category).toBe("Satisfactory");
+    expect(getCategoryMetadata(150).category).toBe("Moderate");
+    expect(getCategoryMetadata(260).category).toBe("Poor");
+    expect(getCategoryMetadata(340).category).toBe("Very Poor");
+    expect(getCategoryMetadata(450).category).toBe("Severe");
   });
 
   it("identifies safest daytime outdoor window and peak smog window from 24h curve", () => {
@@ -84,7 +80,7 @@ describe("CPCB NAQI calculator", () => {
         pm2_5: pm25,
         pm10: pm25 * 1.4,
         cpcbAqi: aqi,
-        category: getCpcbCategoryMetadata(aqi).category,
+        category: getCategoryMetadata(aqi).category,
       };
     });
 

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { chatRequestSchema } from "@/lib/ai/schemas";
-import { generateChatReply } from "@/lib/ai/gemini";
+import { chatRequestSchema } from "@/lib/schemas";
+import { generateChatReply } from "@/lib/services/gemini";
 import { chatRateLimiter, getClientIdentifier } from "@/lib/security/rateLimit";
 import { sanitizeErrorMessage, sanitizeUserText } from "@/lib/security/sanitize";
 

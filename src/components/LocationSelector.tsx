@@ -1,8 +1,9 @@
 "use client";
 
+import { isAbortError } from "@/lib/client/abort";
 import { useEffect, useId, useRef, useState } from "react";
 import { LocateFixed, MapPin, Search, Sparkles } from "lucide-react";
-import type { EvaluatorPreset, GeocodeLocation } from "@/lib/aqi/types";
+import type { EvaluatorPreset, GeocodeLocation } from "@/lib/domain/types";
 import { EVALUATOR_PRESETS } from "@/lib/presets";
 
 interface LocationSelectorProps {
@@ -55,7 +56,7 @@ export function LocationSelector({
         const data = (await res.json()) as { results?: GeocodeLocation[] };
         setResults(data.results ?? []);
       } catch (err) {
-        if ((err as Error).name !== "AbortError") {
+        if (!isAbortError(err)) {
           setResults([]);
         }
       } finally {

@@ -1,11 +1,8 @@
 import { NextResponse } from "next/server";
 import { TTLCache } from "@/lib/cache/ttlCache";
 import { getServerEnv } from "@/lib/env";
-import { generateRecommendations } from "@/lib/ai/gemini";
-import {
-  recommendationsRequestSchema,
-  type RecommendationsResponsePayload,
-} from "@/lib/ai/schemas";
+import { generateRecommendations } from "@/lib/services/gemini";
+import { recommendationsRequestSchema, type RecommendationsResponsePayload } from "@/lib/schemas";
 import { getClientIdentifier, recommendationsRateLimiter } from "@/lib/security/rateLimit";
 import { sanitizeErrorMessage } from "@/lib/security/sanitize";
 

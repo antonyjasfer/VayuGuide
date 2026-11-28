@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "vitest-axe";
-import type { AqiSnapshot } from "@/lib/aqi/types";
-import type { RecommendationsResponsePayload } from "@/lib/ai/schemas";
-import { generateFallbackAdvisoryPlan } from "@/lib/ai/fallback";
+import type { AqiSnapshot } from "@/lib/domain/types";
+import type { RecommendationsResponsePayload } from "@/lib/schemas";
+import { generateFallbackAdvisoryPlan } from "@/lib/domain/advisor";
 import { DEFAULT_PRESET } from "@/lib/presets";
 import { VayuGuideWorkspace } from "@/components/VayuGuideWorkspace";
 import { PersonaConfigurator } from "@/components/PersonaConfigurator";
@@ -68,6 +68,8 @@ const mockAqiSnapshot: AqiSnapshot = {
     safestOutdoorWindow: {
       startLabel: "02 PM",
       endLabel: "04 PM",
+      startHourIst: 14,
+      endHourIst: 16,
       avgAqi: 258,
       avgPm25: 107.5,
       reason: "Midday dispersion",
@@ -75,6 +77,8 @@ const mockAqiSnapshot: AqiSnapshot = {
     safeVentilationWindow: {
       startLabel: "02 PM",
       endLabel: "04 PM",
+      startHourIst: 14,
+      endHourIst: 16,
       avgAqi: 258,
       avgPm25: 107.5,
       reason: "Brief purge",
@@ -82,6 +86,8 @@ const mockAqiSnapshot: AqiSnapshot = {
     peakSmogWindow: {
       startLabel: "08 PM",
       endLabel: "11 PM",
+      startHourIst: 14,
+      endHourIst: 16,
       avgAqi: 342,
       avgPm25: 175,
       reason: "Evening inversion",

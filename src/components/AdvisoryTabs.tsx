@@ -2,7 +2,7 @@
 
 import { useRef, useState, type KeyboardEvent } from "react";
 import { CalendarClock, CheckCircle2, Home, Leaf, RefreshCw, Shield } from "lucide-react";
-import type { RecommendationsResponsePayload } from "@/lib/ai/schemas";
+import type { RecommendationsResponsePayload } from "@/lib/schemas";
 
 interface AdvisoryTabsProps {
   advisory: RecommendationsResponsePayload | null;

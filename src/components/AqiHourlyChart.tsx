@@ -1,4 +1,4 @@
-import type { DailyWindows, HourlyAqiPoint } from "@/lib/aqi/types";
+import type { DailyWindows, HourlyAqiPoint } from "@/lib/domain/types";
 
 interface AqiHourlyChartProps {
   hourly: HourlyAqiPoint[];

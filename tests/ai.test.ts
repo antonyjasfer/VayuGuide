@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { generateFallbackAdvisoryPlan, generateFallbackChatAnswer } from "@/lib/ai/fallback";
-import type { AqiContextInput } from "@/lib/ai/schemas";
-import type { UserProfile } from "@/lib/aqi/types";
+import { generateFallbackAdvisoryPlan, generateFallbackChatAnswer } from "@/lib/domain/advisor";
+import type { AqiContextInput } from "@/lib/schemas";
+import type { UserProfile } from "@/lib/domain/types";
 
 const mockGenerateContent = vi.fn();
 
@@ -141,7 +141,7 @@ describe("AI advisory & fallback engines", () => {
 
   it("uses Gemini 2.5 Flash when GEMINI_API_KEY is set and falls back on malformed output or error", async () => {
     vi.stubEnv("GEMINI_API_KEY", "test-key-not-real");
-    const { generateRecommendations, generateChatReply } = await import("@/lib/ai/gemini");
+    const { generateRecommendations, generateChatReply } = await import("@/lib/services/gemini");
 
     const validPlan = generateFallbackAdvisoryPlan(severeAqi, {
       persona: "family",
@@ -241,7 +241,7 @@ describe("AI advisory & fallback engines", () => {
     vi.stubEnv("GEMINI_MODEL", "free/gemini-4-hydrogen");
     vi.stubEnv("AI_BASE_URL", "https://api.apinex.bond/v1");
 
-    const { generateRecommendations, generateChatReply } = await import("@/lib/ai/gemini");
+    const { generateRecommendations, generateChatReply } = await import("@/lib/services/gemini");
     const validPlan = generateFallbackAdvisoryPlan(severeAqi, {
       persona: "family",
       commuteMode: "car",

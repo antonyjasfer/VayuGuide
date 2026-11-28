@@ -35,6 +35,10 @@ export interface HourlyAqiPoint {
 export interface TimeWindow {
   startLabel: string;
   endLabel: string;
+  /** IST hour (0–23) at which the window opens. */
+  startHourIst: number;
+  /** IST hour (0–23) at which the window closes. */
+  endHourIst: number;
   avgAqi: number;
   avgPm25: number;
   reason: string;

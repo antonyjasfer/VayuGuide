@@ -14,6 +14,7 @@ export const metadata: Metadata = {
     "Real-time Indian CPCB AQI advisor providing low-emission daily routines, indoor air quality hacks, and quantified health and emission impact for Indian households.",
 };
 
+/** Root HTML shell: sets `lang`, the Inter font variable and global styles. */
 export default function RootLayout({
   children,
 }: Readonly<{

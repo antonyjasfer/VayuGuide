@@ -1,6 +1,7 @@
 import { Wind } from "lucide-react";
 import { VayuGuideWorkspace } from "@/components/VayuGuideWorkspace";
 
+/** Landing page: static header/footer rendered on the server around the interactive workspace. */
 export default function HomePage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">

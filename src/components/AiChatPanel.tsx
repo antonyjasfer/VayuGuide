@@ -2,8 +2,8 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { MessageSquare, Send } from "lucide-react";
-import type { AqiSnapshot, UserProfile } from "@/lib/aqi/types";
-import type { AqiContextInput, ChatResponsePayload } from "@/lib/ai/schemas";
+import type { AqiSnapshot, UserProfile } from "@/lib/domain/types";
+import type { AqiContextInput, ChatResponsePayload } from "@/lib/schemas";
 
 interface ChatTurn {
   id: string;

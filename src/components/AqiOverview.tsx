@@ -1,6 +1,6 @@
 import { Clock, RefreshCw, ShieldCheck, Wind } from "lucide-react";
-import type { AqiSnapshot } from "@/lib/aqi/types";
-import { getCpcbCategoryMetadata } from "@/lib/aqi/cpcb";
+import type { AqiSnapshot } from "@/lib/domain/types";
+import { getCategoryMetadata } from "@/lib/domain/naqi";
 import { AqiSeverityBadge } from "./AqiSeverityBadge";
 import { AqiHourlyChart } from "./AqiHourlyChart";
 
@@ -15,7 +15,7 @@ interface AqiOverviewProps {
  * Displays live Indian CPCB NAQI telemetry, pollutant breakdown, IST timestamp, and 24h chart.
  */
 export function AqiOverview({ aqi, isLoading, error, onRefresh }: AqiOverviewProps) {
-  const meta = aqi ? getCpcbCategoryMetadata(aqi.cpcbAqi) : null;
+  const meta = aqi ? getCategoryMetadata(aqi.cpcbAqi) : null;
 
   return (
     <section

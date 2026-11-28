@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { TTLCache } from "@/lib/cache/ttlCache";
-import type { GeocodeLocation } from "@/lib/aqi/types";
+import type { GeocodeLocation } from "@/lib/domain/types";
 import {
   assertSafeUpstreamUrl,
   sanitizeErrorMessage,

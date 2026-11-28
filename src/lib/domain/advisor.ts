@@ -1,5 +1,5 @@
-import type { AdvisoryPlan, AqiContextInput } from "./schemas";
-import type { UserProfile } from "@/lib/aqi/types";
+import type { AdvisoryPlan, AqiContextInput } from "@/lib/schemas";
+import type { UserProfile } from "@/lib/domain/types";
 import { sanitizeUserText } from "@/lib/security/sanitize";
 
 function getMaskLabel(aqi: number, sensitivity: UserProfile["sensitivity"]): string {

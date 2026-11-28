@@ -2,15 +2,15 @@ import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { getServerEnv } from "@/lib/env";
 import { sanitizeUserText } from "@/lib/security/sanitize";
-import type { UserProfile } from "@/lib/aqi/types";
+import type { UserProfile } from "@/lib/domain/types";
 import {
   advisoryPlanSchema,
   type AdvisoryPlan,
   type AqiContextInput,
   type ChatResponsePayload,
   type RecommendationsResponsePayload,
-} from "./schemas";
-import { generateFallbackAdvisoryPlan, generateFallbackChatAnswer } from "./fallback";
+} from "@/lib/schemas";
+import { generateFallbackAdvisoryPlan, generateFallbackChatAnswer } from "@/lib/domain/advisor";
 
 const openAiCompatibleResponseSchema = z.object({
   choices: z

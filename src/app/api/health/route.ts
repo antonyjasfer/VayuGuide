@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServerEnv } from "@/lib/env";
-import { formatIstTimestamp } from "@/lib/aqi/cpcb";
+import { formatIstTimestamp } from "@/lib/domain/time";
 
 /**
  * Health check endpoint verifying service readiness and active AI mode without exposing secrets.

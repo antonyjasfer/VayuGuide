@@ -1,9 +1,15 @@
 "use client";
 
+import { isAbortError } from "@/lib/client/abort";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { AqiSnapshot, EvaluatorPreset, GeocodeLocation, UserProfile } from "@/lib/aqi/types";
-import type { AqiContextInput, RecommendationsResponsePayload } from "@/lib/ai/schemas";
-import { calculateDirectImpact } from "@/lib/impact/calculator";
+import type {
+  AqiSnapshot,
+  EvaluatorPreset,
+  GeocodeLocation,
+  UserProfile,
+} from "@/lib/domain/types";
+import type { AqiContextInput, RecommendationsResponsePayload } from "@/lib/schemas";
+import { calculateDirectImpact } from "@/lib/domain/impact";
 import { DEFAULT_PRESET } from "@/lib/presets";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { LocationSelector } from "./LocationSelector";
@@ -85,7 +91,7 @@ function WorkspaceContent({ initialAqi = null, initialAdvisory = null }: VayuGui
       const snapshot = (await response.json()) as AqiSnapshot;
       setAqi(snapshot);
     } catch (err) {
-      if ((err as Error).name !== "AbortError") {
+      if (!isAbortError(err)) {
         setAqiError("Unable to reach the live AQI service. Please retry.");
       }
     } finally {
@@ -121,7 +127,7 @@ function WorkspaceContent({ initialAqi = null, initialAdvisory = null }: VayuGui
       const payload = (await response.json()) as RecommendationsResponsePayload;
       setAdvisory(payload);
     } catch (err) {
-      if ((err as Error).name !== "AbortError") {
+      if (!isAbortError(err)) {
         setAdvisoryError("Network error while updating your advisory plan.");
       }
     } finally {

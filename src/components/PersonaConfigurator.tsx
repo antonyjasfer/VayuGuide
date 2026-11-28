@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { SlidersHorizontal } from "lucide-react";
+import { INPUT_LIMITS } from "@/lib/constants";
 import type {
   CommuteMode,
   LanguagePreference,
@@ -9,14 +10,19 @@ import type {
   PurifierStatus,
   RespiratorySensitivity,
   UserProfile,
-} from "@/lib/aqi/types";
+} from "@/lib/domain/types";
 
 interface PersonaConfiguratorProps {
   profile: UserProfile;
   onChange: (updated: UserProfile) => void;
 }
 
-const PERSONA_OPTIONS: Array<{ value: PersonaId; label: string }> = [
+interface Option<T extends string> {
+  readonly value: T;
+  readonly label: string;
+}
+
+const PERSONA_OPTIONS: ReadonlyArray<Option<PersonaId>> = [
   { value: "family", label: "Family with Young Children" },
   { value: "commuter", label: "Daily Office Commuter" },
   { value: "senior", label: "Senior Citizen / Sensitive Health" },
@@ -24,7 +30,7 @@ const PERSONA_OPTIONS: Array<{ value: PersonaId; label: string }> = [
   { value: "community", label: "Community / RWA Coordinator" },
 ];
 
-const COMMUTE_OPTIONS: Array<{ value: CommuteMode; label: string }> = [
+const COMMUTE_OPTIONS: ReadonlyArray<Option<CommuteMode>> = [
   { value: "car", label: "Petrol / Diesel Car" },
   { value: "two_wheeler", label: "Two-Wheeler" },
   { value: "transit", label: "Metro / Bus" },
@@ -33,33 +39,76 @@ const COMMUTE_OPTIONS: Array<{ value: CommuteMode; label: string }> = [
   { value: "wfh", label: "Work From Home (WFH)" },
 ];
 
-const PURIFIER_OPTIONS: Array<{ value: PurifierStatus; label: string }> = [
+const PURIFIER_OPTIONS: ReadonlyArray<Option<PurifierStatus>> = [
   { value: "none", label: "None" },
   { value: "hepa", label: "HEPA Purifier" },
   { value: "diy", label: "DIY / Exhaust Only" },
 ];
 
-const SENSITIVITY_OPTIONS: Array<{ value: RespiratorySensitivity; label: string }> = [
+const SENSITIVITY_OPTIONS: ReadonlyArray<Option<RespiratorySensitivity>> = [
   { value: "none", label: "None" },
   { value: "asthma", label: "Asthma / Allergy" },
   { value: "elderly_child", label: "Elderly / Young Child" },
 ];
 
-const LANGUAGE_OPTIONS: Array<{ value: LanguagePreference; label: string }> = [
+const LANGUAGE_OPTIONS: ReadonlyArray<Option<LanguagePreference>> = [
   { value: "en", label: "English" },
   { value: "hi", label: "Hindi (Hinglish / Devanagari)" },
 ];
+
+const FIELD_CLASSES =
+  "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:border-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900";
+
+interface SelectFieldProps<T extends string> {
+  label: string;
+  value: T;
+  options: ReadonlyArray<Option<T>>;
+  onSelect: (value: T) => void;
+}
+
+/** Labelled select whose callback only ever receives one of its declared option values. */
+function SelectField<T extends string>({ label, value, options, onSelect }: SelectFieldProps<T>) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium text-slate-800">
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(event) => {
+          const match = options.find((option) => option.value === event.target.value);
+          if (match) onSelect(match.value);
+        }}
+        className={FIELD_CLASSES}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+/**
+ * Parses the distance field: non-numeric input becomes 0, decimals round, range is clamped.
+ * @param raw Raw input value.
+ */
+export function parseDistanceKm(raw: string): number {
+  const value = Number.parseFloat(raw);
+  if (!Number.isFinite(value)) return 0;
+  return Math.min(INPUT_LIMITS.DAILY_DISTANCE_MAX_KM, Math.max(0, Math.round(value)));
+}
 
 /**
  * Accessible household and commute profile editor with explicit label associations.
  */
 export function PersonaConfigurator({ profile, onChange }: PersonaConfiguratorProps) {
-  const personaId = useId();
-  const commuteId = useId();
   const distanceId = useId();
-  const purifierId = useId();
-  const sensitivityId = useId();
-  const languageId = useId();
+  const update = (patch: Partial<UserProfile>) => onChange({ ...profile, ...patch });
 
   return (
     <section
@@ -78,42 +127,18 @@ export function PersonaConfigurator({ profile, onChange }: PersonaConfiguratorPr
       </p>
 
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div>
-          <label htmlFor={personaId} className="block text-sm font-medium text-slate-800">
-            Household Persona
-          </label>
-          <select
-            id={personaId}
-            value={profile.persona}
-            onChange={(e) => onChange({ ...profile, persona: e.target.value as PersonaId })}
-            className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:border-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
-          >
-            {PERSONA_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor={commuteId} className="block text-sm font-medium text-slate-800">
-            Primary Commute Mode
-          </label>
-          <select
-            id={commuteId}
-            value={profile.commuteMode}
-            onChange={(e) => onChange({ ...profile, commuteMode: e.target.value as CommuteMode })}
-            className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:border-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
-          >
-            {COMMUTE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
+        <SelectField
+          label="Household Persona"
+          value={profile.persona}
+          options={PERSONA_OPTIONS}
+          onSelect={(persona) => update({ persona })}
+        />
+        <SelectField
+          label="Primary Commute Mode"
+          value={profile.commuteMode}
+          options={COMMUTE_OPTIONS}
+          onSelect={(commuteMode) => update({ commuteMode })}
+        />
         <div>
           <label htmlFor={distanceId} className="block text-sm font-medium text-slate-800">
             Daily Round-Trip Distance (km)
@@ -121,80 +146,33 @@ export function PersonaConfigurator({ profile, onChange }: PersonaConfiguratorPr
           <input
             id={distanceId}
             type="number"
+            inputMode="numeric"
             min={0}
-            max={150}
+            max={INPUT_LIMITS.DAILY_DISTANCE_MAX_KM}
             step={1}
             value={profile.dailyDistanceKm}
-            onChange={(e) => {
-              const val = Number.parseFloat(e.target.value);
-              const clamped = Number.isFinite(val)
-                ? Math.min(150, Math.max(0, Math.round(val)))
-                : 0;
-              onChange({ ...profile, dailyDistanceKm: clamped });
-            }}
-            className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:border-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+            onChange={(event) => update({ dailyDistanceKm: parseDistanceKm(event.target.value) })}
+            className={FIELD_CLASSES}
           />
         </div>
-
-        <div>
-          <label htmlFor={purifierId} className="block text-sm font-medium text-slate-800">
-            Home Purifier Status
-          </label>
-          <select
-            id={purifierId}
-            value={profile.purifierStatus}
-            onChange={(e) =>
-              onChange({ ...profile, purifierStatus: e.target.value as PurifierStatus })
-            }
-            className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:border-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
-          >
-            {PURIFIER_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor={sensitivityId} className="block text-sm font-medium text-slate-800">
-            Respiratory Sensitivity
-          </label>
-          <select
-            id={sensitivityId}
-            value={profile.sensitivity}
-            onChange={(e) =>
-              onChange({ ...profile, sensitivity: e.target.value as RespiratorySensitivity })
-            }
-            className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:border-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
-          >
-            {SENSITIVITY_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor={languageId} className="block text-sm font-medium text-slate-800">
-            Advisory Language
-          </label>
-          <select
-            id={languageId}
-            value={profile.language}
-            onChange={(e) =>
-              onChange({ ...profile, language: e.target.value as LanguagePreference })
-            }
-            className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:border-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
-          >
-            {LANGUAGE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <SelectField
+          label="Home Purifier Status"
+          value={profile.purifierStatus}
+          options={PURIFIER_OPTIONS}
+          onSelect={(purifierStatus) => update({ purifierStatus })}
+        />
+        <SelectField
+          label="Respiratory Sensitivity"
+          value={profile.sensitivity}
+          options={SENSITIVITY_OPTIONS}
+          onSelect={(sensitivity) => update({ sensitivity })}
+        />
+        <SelectField
+          label="Advisory Language"
+          value={profile.language}
+          options={LANGUAGE_OPTIONS}
+          onSelect={(language) => update({ language })}
+        />
       </div>
     </section>
   );
