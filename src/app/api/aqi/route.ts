@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { INPUT_LIMITS } from "@/lib/constants";
+import { INDIA_BOUNDS, INPUT_LIMITS } from "@/lib/constants";
 import { enforceRateLimit, jsonError, upstreamFailure } from "@/lib/http/responses";
 import { aqiRateLimiter } from "@/lib/security/rateLimit";
 import { sanitizeUserText } from "@/lib/security/sanitize";
@@ -12,9 +12,14 @@ const placeName = z
   .pipe(z.string().min(1))
   .optional();
 
+/** Non-empty numeric query parameter within [min, max] (blank strings never coerce to 0). */
+function coordinate(min: number, max: number) {
+  return z.string().trim().min(1).pipe(z.coerce.number<string>().min(min).max(max));
+}
+
 const aqiQuerySchema = z.object({
-  lat: z.coerce.number().min(-90).max(90),
-  lon: z.coerce.number().min(-180).max(180),
+  lat: coordinate(INDIA_BOUNDS.LAT_MIN, INDIA_BOUNDS.LAT_MAX),
+  lon: coordinate(INDIA_BOUNDS.LON_MIN, INDIA_BOUNDS.LON_MAX),
   city: placeName,
   state: placeName,
 });
@@ -45,7 +50,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   if (!parsed.success) {
     return jsonError(
       400,
-      "Invalid coordinates. Provide latitude (-90..90) and longitude (-180..180).",
+      "VayuGuide covers locations in India. Please choose an Indian city or town.",
     );
   }
 

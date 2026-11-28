@@ -5,10 +5,10 @@ import { sanitizeForPrompt } from "@/lib/security/sanitize";
 import type { AqiContextInput } from "@/lib/schemas";
 
 /**
- * Random marker embedded in system instructions. If it ever appears in model output the
+ * Per-process random marker embedded in system instructions. If it ever appears in model output the
  * reply is treated as a prompt leak and replaced by the rule-based answer.
  */
-export const PROMPT_CANARY = "VG-CANARY-7f3a91";
+export const PROMPT_CANARY = `VG-${crypto.randomUUID()}`;
 
 const TEXT_FIELD_MAX = 120;
 

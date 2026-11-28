@@ -27,6 +27,9 @@ export const ALLOWED_UPSTREAM_HOSTS: ReadonlySet<string> = new Set([
   "air-quality-api.open-meteo.com",
 ]);
 
+/** Service area: India's bounding box (incl. Andaman & Nicobar and Lakshadweep). */
+export const INDIA_BOUNDS = { LAT_MIN: 6, LAT_MAX: 38, LON_MIN: 68, LON_MAX: 98 } as const;
+
 /** In-memory cache sizing. */
 export const CACHE = {
   AQI_TTL_MS: 10 * 60 * 1000,

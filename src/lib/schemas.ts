@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { INPUT_LIMITS } from "@/lib/constants";
+import { getCategoryMetadata } from "@/lib/domain/naqi";
 import { sanitizeUserText } from "@/lib/security/sanitize";
 
 /** String that is length-capped, stripped of control characters, then required non-empty. */
@@ -53,26 +54,31 @@ export const cpcbCategorySchema = z.enum([
   "Severe",
 ]);
 
-export const aqiContextSchema = z.object({
-  city: z.string().trim().min(1).max(120),
-  state: z.string().trim().max(120).default(""),
-  latitude: z.number().min(-90).max(90),
-  longitude: z.number().min(-180).max(180),
-  cpcbAqi: z.number().min(0).max(500),
-  category: cpcbCategorySchema,
-  dominantPollutant: z.string().trim().min(1).max(32),
-  pm25: z.number().min(0).max(2000),
-  pm10: z.number().min(0).max(3000),
-  no2: z.number().min(0).max(2000).optional(),
-  safestOutdoorWindow: z.string().trim().min(1).max(60),
-  safeVentilationWindow: z.string().trim().min(1).max(60),
-  peakSmogWindow: z.string().trim().min(1).max(60),
-  crossVentilationAdvised: z.boolean(),
-  fetchedAtIst: z.string().trim().min(1).max(80),
-  /** Highest / lowest CPCB AQI over the next 6 forecast hours (drives the trend rule). */
-  nextHoursMaxAqi: z.number().min(0).max(500).optional(),
-  nextHoursMinAqi: z.number().min(0).max(500).optional(),
-});
+export const aqiContextSchema = z
+  .object({
+    city: z.string().trim().min(1).max(120),
+    state: z.string().trim().max(120).default(""),
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
+    cpcbAqi: z.number().min(0).max(500),
+    category: cpcbCategorySchema,
+    dominantPollutant: z.string().trim().min(1).max(32),
+    pm25: z.number().min(0).max(2000),
+    pm10: z.number().min(0).max(3000),
+    no2: z.number().min(0).max(2000).optional(),
+    safestOutdoorWindow: z.string().trim().min(1).max(60),
+    safeVentilationWindow: z.string().trim().min(1).max(60),
+    peakSmogWindow: z.string().trim().min(1).max(60),
+    crossVentilationAdvised: z.boolean(),
+    fetchedAtIst: z.string().trim().min(1).max(80),
+    /** Highest / lowest CPCB AQI over the next 6 forecast hours (drives the trend rule). */
+    nextHoursMaxAqi: z.number().min(0).max(500).optional(),
+    nextHoursMinAqi: z.number().min(0).max(500).optional(),
+  })
+  .refine((ctx) => getCategoryMetadata(ctx.cpcbAqi).category === ctx.category, {
+    message: "category must match cpcbAqi",
+    path: ["category"],
+  });
 
 export const recommendationsRequestSchema = z.object({
   aqiContext: aqiContextSchema,

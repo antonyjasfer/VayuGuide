@@ -72,22 +72,38 @@ export class SlidingWindowRateLimiter {
   }
 }
 
+const MAX_IP_LENGTH = 64;
+const DEFAULT_TRUSTED_PROXY_HOPS = 1;
+
+function boundedIp(value: string | null | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed && trimmed.length <= MAX_IP_LENGTH ? trimmed : undefined;
+}
+
+function trustedProxyHops(): number {
+  const parsed = Number.parseInt(process.env.TRUSTED_PROXY_HOPS ?? "", 10);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : DEFAULT_TRUSTED_PROXY_HOPS;
+}
+
 /**
- * Extracts a bounded client identifier from request headers without trusting spoofed long strings.
+ * Derives the rate-limit key from headers a client cannot forge:
+ * 1. `x-vercel-forwarded-for` (set by Vercel's edge, overwriting client values);
+ * 2. the X-Forwarded-For entry appended by our own proxy — counted from the right by
+ *    `TRUSTED_PROXY_HOPS` (default 1, e.g. Cloud Run's front end) — never the client-supplied
+ *    leftmost entry;
+ * 3. `x-real-ip`; otherwise one shared bucket.
+ * @param request Incoming request.
  */
 export function getClientIdentifier(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const firstIp = forwarded.split(",")[0]?.trim();
-    if (firstIp && firstIp.length <= 64) {
-      return firstIp;
-    }
-  }
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  if (realIp && realIp.length <= 64) {
-    return realIp;
-  }
-  return "local-client";
+  const vercel = boundedIp(request.headers.get("x-vercel-forwarded-for")?.split(",")[0]);
+  if (vercel) return vercel;
+  const chain = (request.headers.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+  const fromProxy = boundedIp(chain[chain.length - trustedProxyHops()]);
+  if (fromProxy) return fromProxy;
+  return boundedIp(request.headers.get("x-real-ip")) ?? "unknown-client";
 }
 
 function limiterFor(maxRequests: number): SlidingWindowRateLimiter {

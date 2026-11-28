@@ -16,28 +16,19 @@ export function clearAdvisoryCache(): void {
   advisoryCache.clear();
 }
 
+/**
+ * Every field that reaches the prompt is part of the key, so a request with forged
+ * telemetry can only ever hit its own cache entry, never another user's.
+ */
 function cacheKeyFor(ctx: AqiContextInput, profile: UserProfile): string {
   const env = getServerEnv();
   const mode = env.geminiApiKey ? `${env.aiBaseUrl ?? "google"}:${env.geminiModel}` : "fallback";
-  const bucket = Math.round(ctx.cpcbAqi / CACHE.ADVISORY_AQI_BUCKET) * CACHE.ADVISORY_AQI_BUCKET;
-  return [
-    mode,
-    ctx.city.toLowerCase(),
-    bucket,
-    ctx.safestOutdoorWindow,
-    ctx.peakSmogWindow,
-    profile.persona,
-    profile.commuteMode,
-    profile.dailyDistanceKm,
-    profile.purifierStatus,
-    profile.sensitivity,
-    profile.language,
-  ].join("|");
+  return JSON.stringify([mode, ctx, profile]);
 }
 
 /**
- * Returns a personalised advisory plan, reusing a cached plan for the same city, AQI bucket,
- * forecast windows and profile for 15 minutes, and sharing identical in-flight generations.
+ * Returns a personalised advisory plan, reusing a cached plan for identical
+ * telemetry and profile for 15 minutes, and sharing identical in-flight generations.
  * @param ctx Validated live AQI context.
  * @param profile Validated household profile.
  */
@@ -52,7 +43,8 @@ export async function getRecommendations(
   }
   const payload = await dedupeInFlight(`advisory:${key}`, async () => {
     const fresh = await generateRecommendations(ctx, profile);
-    advisoryCache.set(key, fresh);
+    // Fallback plans are cheap to rebuild; caching them would hide Gemini's recovery.
+    if (fresh.engine !== "fallback") advisoryCache.set(key, fresh);
     return fresh;
   });
   return { payload, cacheHit: false };

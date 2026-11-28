@@ -70,25 +70,29 @@ export async function fetchJson<T>(
       headers: { Accept: "application/json" },
       signal: controller.signal,
       cache: "no-store",
+      // An allowlisted host must not be able to bounce us to a non-allowlisted one.
+      redirect: "error",
     });
   } catch (error) {
+    clearTimeout(timer);
     const kind = isTimeout(error) ? "timeout" : "network";
     throw new UpstreamError(kind, `Upstream ${kind} for ${url.hostname}`, { cause: error });
-  } finally {
-    clearTimeout(timer);
   }
 
   if (!response.ok) {
+    clearTimeout(timer);
     throw new UpstreamError("http", `Upstream ${url.hostname} returned ${response.status}`);
   }
 
   let body: unknown;
   try {
+    // The timer stays armed until the body is fully read, so a stalled stream still times out.
     body = await response.json();
   } catch (error) {
-    throw new UpstreamError("invalid", `Upstream ${url.hostname} sent malformed JSON`, {
-      cause: error,
-    });
+    const kind = controller.signal.aborted ? "timeout" : "invalid";
+    throw new UpstreamError(kind, `Upstream ${url.hostname} body ${kind}`, { cause: error });
+  } finally {
+    clearTimeout(timer);
   }
 
   const parsed = schema.safeParse(body);

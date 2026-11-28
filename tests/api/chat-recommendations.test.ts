@@ -17,7 +17,7 @@ afterEach(() => vi.unstubAllEnvs());
 describe("POST /api/recommendations (no key → rule engine)", () => {
   const body = { aqiContext: sampleAqiContext, profile: sampleProfile };
 
-  it("returns a schema-valid fallback plan, then serves it from cache", async () => {
+  it("returns a schema-valid fallback plan and never caches fallbacks", async () => {
     const first = await recommendationsPost(jsonPost("/api/recommendations", body));
     expect(first.status).toBe(200);
     expect(first.headers.get("X-Cache")).toBe("MISS");
@@ -25,7 +25,7 @@ describe("POST /api/recommendations (no key → rule engine)", () => {
     expect(json.engine).toBe("fallback");
     expect(json.plan.routine).toHaveLength(3);
     const second = await recommendationsPost(jsonPost("/api/recommendations", body));
-    expect(second.headers.get("X-Cache")).toBe("HIT");
+    expect(second.headers.get("X-Cache")).toBe("MISS");
   });
 
   it("rate limits with 429 and Retry-After", async () => {

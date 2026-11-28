@@ -108,6 +108,8 @@ async function callGateway(
     }),
     signal: AbortSignal.timeout(NETWORK.GATEWAY_TIMEOUT_MS),
     cache: "no-store",
+    // Never forward the bearer key to a redirect target.
+    redirect: "error",
   });
   if (!response.ok) {
     throw new Error(`Gateway returned ${response.status}`);
@@ -217,7 +219,7 @@ export async function generateRecommendations(
       maxOutputTokens: GEMINI.ADVISORY_MAX_OUTPUT_TOKENS,
       json: true,
     });
-    const plan = parsePlan(raw);
+    const plan = raw.includes(PROMPT_CANARY) ? undefined : parsePlan(raw);
     return plan ? { engine: "gemini", engineBadge: geminiBadge(env), plan } : fallback("fallback");
   } catch {
     return fallback("fallback");
