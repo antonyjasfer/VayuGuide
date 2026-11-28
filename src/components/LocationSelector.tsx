@@ -1,10 +1,14 @@
 "use client";
 
-import { isAbortError } from "@/lib/client/abort";
+import { requestJson } from "@/lib/client/api";
+import { geocodeResponseSchema } from "@/lib/client/responseSchemas";
 import { useEffect, useId, useRef, useState } from "react";
 import { LocateFixed, MapPin, Search, Sparkles } from "lucide-react";
 import type { EvaluatorPreset, GeocodeLocation } from "@/lib/domain/types";
 import { EVALUATOR_PRESETS } from "@/lib/presets";
+import { INPUT_LIMITS } from "@/lib/constants";
+
+const SEARCH_DEBOUNCE_MS = 300;
 
 interface LocationSelectorProps {
   activeLocation: GeocodeLocation;
@@ -29,13 +33,16 @@ export function LocationSelector({
   const [results, setResults] = useState<GeocodeLocation[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [geoStatus, setGeoStatus] = useState<string | null>(null);
+  const [searchMessage, setSearchMessage] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const trimmed = query.trim();
-    if (trimmed.length < 2) {
+    if (trimmed.length < INPUT_LIMITS.CITY_QUERY_MIN_CHARS) {
       setResults([]);
       setIsSearching(false);
+      setSearchMessage(null);
       return;
     }
 
@@ -45,24 +52,23 @@ export function LocationSelector({
       abortRef.current = controller;
       setIsSearching(true);
 
-      try {
-        const res = await fetch(`/api/geocode?q=${encodeURIComponent(trimmed)}`, {
-          signal: controller.signal,
-        });
-        if (!res.ok) {
-          setResults([]);
-          return;
-        }
-        const data = (await res.json()) as { results?: GeocodeLocation[] };
-        setResults(data.results ?? []);
-      } catch (err) {
-        if (!isAbortError(err)) {
-          setResults([]);
-        }
-      } finally {
-        setIsSearching(false);
-      }
-    }, 300);
+      const result = await requestJson(
+        `/api/geocode?q=${encodeURIComponent(trimmed)}`,
+        geocodeResponseSchema,
+        { fallbackError: "City search is unavailable right now.", signal: controller.signal },
+      );
+      if (controller.signal.aborted) return;
+      const found = result.ok ? result.data.results : [];
+      setResults(found);
+      setSearchMessage(
+        result.ok
+          ? found.length === 0
+            ? `No Indian city matched “${trimmed}”. Try a nearby larger town.`
+            : `${found.length} matching ${found.length === 1 ? "place" : "places"} found.`
+          : result.error,
+      );
+      setIsSearching(false);
+    }, SEARCH_DEBOUNCE_MS);
 
     return () => {
       window.clearTimeout(timer);
@@ -158,6 +164,7 @@ export function LocationSelector({
             />
             <input
               id={searchInputId}
+              ref={searchInputRef}
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -167,36 +174,39 @@ export function LocationSelector({
             />
           </div>
 
-          {(isSearching || results.length > 0) && (
+          <p role="status" className="mt-1 min-h-4 text-xs text-slate-700">
+            {isSearching ? "Searching Indian cities…" : (searchMessage ?? "")}
+          </p>
+
+          {results.length > 0 && (
             <div
               role="region"
               aria-label="City search suggestions"
               className="mt-1.5 rounded-lg border border-slate-200 bg-white shadow-md"
             >
-              {isSearching ? (
-                <p className="px-3.5 py-2.5 text-sm text-slate-700">Searching Indian cities...</p>
-              ) : (
-                <ul className="divide-y divide-slate-100">
-                  {results.map((loc) => (
-                    <li key={loc.id}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setQuery("");
-                          setResults([]);
-                          onSelectLocation(loc);
-                        }}
-                        className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm text-slate-900 hover:bg-slate-50 focus-visible:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900"
-                      >
-                        <span className="font-medium">{loc.displayName}</span>
-                        <span className="text-xs text-slate-600">
-                          {loc.latitude.toFixed(2)}°N, {loc.longitude.toFixed(2)}°E
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <ul className="divide-y divide-slate-100">
+                {results.map((loc) => (
+                  <li key={loc.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuery("");
+                        setResults([]);
+                        setSearchMessage(`Selected ${loc.displayName}.`);
+                        onSelectLocation(loc);
+                        // The chosen button unmounts; keep keyboard users in a sensible place.
+                        searchInputRef.current?.focus();
+                      }}
+                      className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm text-slate-900 hover:bg-slate-50 focus-visible:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900"
+                    >
+                      <span className="font-medium">{loc.displayName}</span>
+                      <span className="text-xs text-slate-600">
+                        {loc.latitude.toFixed(2)}°N, {loc.longitude.toFixed(2)}°E
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </div>

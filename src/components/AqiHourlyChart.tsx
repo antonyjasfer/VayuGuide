@@ -75,7 +75,7 @@ export function AqiHourlyChart({ hourly, windows }: AqiHourlyChartProps) {
                 y1={y}
                 x2={padLeft + plotW}
                 y2={y}
-                stroke="#cbd5e1"
+                className="stroke-slate-300"
                 strokeDasharray="3 3"
               />
               <text
@@ -90,14 +90,20 @@ export function AqiHourlyChart({ hourly, windows }: AqiHourlyChartProps) {
           );
         })}
 
-        <path d={areaPath} fill="#0f172a" fillOpacity="0.06" />
-        <path d={linePath} fill="none" stroke="#0f172a" strokeWidth="2.5" strokeLinejoin="round" />
+        <path d={areaPath} className="fill-slate-900" fillOpacity="0.06" />
+        <path
+          d={linePath}
+          fill="none"
+          className="stroke-slate-900"
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+        />
 
         {coords.map((c, idx) => {
           const showXLabel = idx % 4 === 0 || idx === coords.length - 1;
           return (
             <g key={c.point.timeIso}>
-              <circle cx={c.x} cy={c.y} r="3" fill="#0f172a" />
+              <circle cx={c.x} cy={c.y} r="3" className="fill-slate-900" />
               {showXLabel ? (
                 <text
                   x={c.x}
@@ -112,6 +118,45 @@ export function AqiHourlyChart({ hourly, windows }: AqiHourlyChartProps) {
           );
         })}
       </svg>
+
+      <details className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-2">
+        <summary className="cursor-pointer text-sm font-medium text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900">
+          Show hourly forecast as a table
+        </summary>
+        <div className="mt-2 max-h-64 overflow-auto">
+          <table className="w-full text-left text-xs text-slate-800">
+            <caption className="sr-only">Hourly CPCB AQI forecast (IST)</caption>
+            <thead>
+              <tr className="border-b border-slate-200">
+                <th scope="col" className="py-1 pr-3 font-semibold">
+                  Hour (IST)
+                </th>
+                <th scope="col" className="py-1 pr-3 font-semibold">
+                  CPCB AQI
+                </th>
+                <th scope="col" className="py-1 pr-3 font-semibold">
+                  Category
+                </th>
+                <th scope="col" className="py-1 font-semibold">
+                  PM2.5 (µg/m³)
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {hourly.map((point) => (
+                <tr key={point.timeIso} className="border-b border-slate-100">
+                  <th scope="row" className="py-1 pr-3 font-medium">
+                    {point.hourLabelIst}
+                  </th>
+                  <td className="py-1 pr-3">{point.cpcbAqi}</td>
+                  <td className="py-1 pr-3">{point.category}</td>
+                  <td className="py-1">{point.pm2_5}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </div>
   );
 }

@@ -3,7 +3,9 @@
 import { useId, useState, type FormEvent } from "react";
 import { MessageSquare, Send } from "lucide-react";
 import type { AqiSnapshot, UserProfile } from "@/lib/domain/types";
-import type { AqiContextInput, ChatResponsePayload } from "@/lib/schemas";
+import { requestJson } from "@/lib/client/api";
+import { chatResponseClientSchema } from "@/lib/client/responseSchemas";
+import type { AqiContextInput } from "@/lib/schemas";
 
 interface ChatTurn {
   id: string;
@@ -52,39 +54,24 @@ export function AiChatPanel({ aqi, profile, aqiContext }: AiChatPanelProps) {
     setError(null);
     setIsSending(true);
 
-    try {
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          question: trimmed,
-          history: nextHistory,
-          aqiContext,
-          profile,
-        }),
-      });
-
-      if (!response.ok) {
-        const errPayload = (await response.json().catch(() => ({}))) as { error?: string };
-        setError(errPayload.error ?? "Unable to get a response right now.");
-        return;
-      }
-
-      const data = (await response.json()) as ChatResponsePayload;
+    const result = await requestJson("/api/chat", chatResponseClientSchema, {
+      body: { question: trimmed, history: nextHistory, aqiContext, profile },
+      fallbackError: "Network issue while contacting the advisor. Please try again.",
+    });
+    if (result.ok) {
       setTurns((prev) => [
         ...prev,
         {
           id: `a-${Date.now()}`,
           role: "assistant",
-          content: data.answer,
-          badge: data.engineBadge,
+          content: result.data.answer,
+          badge: result.data.engineBadge,
         },
       ]);
-    } catch {
-      setError("Network issue while contacting the advisor. Please try again.");
-    } finally {
-      setIsSending(false);
+    } else {
+      setError(result.error);
     }
+    setIsSending(false);
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -132,7 +119,10 @@ export function AiChatPanel({ aqi, profile, aqiContext }: AiChatPanelProps) {
       </div>
 
       <div
+        role="log"
         aria-live="polite"
+        aria-label="Conversation with VayuGuide"
+        tabIndex={0}
         className="mt-4 max-h-72 space-y-3 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50/70 p-4"
       >
         {turns.length === 0 ? (

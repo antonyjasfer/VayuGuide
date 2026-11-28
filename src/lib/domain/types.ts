@@ -18,8 +18,8 @@ export interface PollutantReadings {
   sulphur_dioxide: number | null;
   carbon_monoxide: number | null;
   ozone: number | null;
-  us_aqi?: number | null;
-  european_aqi?: number | null;
+  us_aqi?: number | null | undefined;
+  european_aqi?: number | null | undefined;
 }
 
 export interface HourlyAqiPoint {

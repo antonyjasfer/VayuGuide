@@ -1,194 +1,74 @@
 "use client";
 
-import { isAbortError } from "@/lib/client/abort";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type {
-  AqiSnapshot,
-  EvaluatorPreset,
-  GeocodeLocation,
-  UserProfile,
-} from "@/lib/domain/types";
-import type { AqiContextInput, RecommendationsResponsePayload } from "@/lib/schemas";
+import { useMemo, useState } from "react";
+import { useAdvisoryPlan } from "@/hooks/useAdvisoryPlan";
+import { useLiveAqi } from "@/hooks/useLiveAqi";
+import { toAqiContext } from "@/lib/client/context";
+import { buildDecisionContext, evaluateDecisions } from "@/lib/domain/decisions";
 import { calculateDirectImpact } from "@/lib/domain/impact";
+import type { EvaluatorPreset, GeocodeLocation, UserProfile } from "@/lib/domain/types";
 import { DEFAULT_PRESET } from "@/lib/presets";
-import { ErrorBoundary } from "./ErrorBoundary";
-import { LocationSelector } from "./LocationSelector";
-import { AqiOverview } from "./AqiOverview";
-import { PersonaConfigurator } from "./PersonaConfigurator";
-import { ImpactBreakdown } from "./ImpactBreakdown";
 import { AdvisoryTabs } from "./AdvisoryTabs";
 import { AiChatPanel } from "./AiChatPanel";
+import { AqiOverview } from "./AqiOverview";
+import { DecisionPanel } from "./DecisionPanel";
+import { ErrorBoundary } from "./ErrorBoundary";
+import { ImpactBreakdown } from "./ImpactBreakdown";
+import { LocationSelector } from "./LocationSelector";
+import { PersonaConfigurator } from "./PersonaConfigurator";
 
-interface VayuGuideWorkspaceProps {
-  initialAqi?: AqiSnapshot | null;
-  initialAdvisory?: RecommendationsResponsePayload | null;
-}
-
-function toAqiContext(aqi: AqiSnapshot): AqiContextInput {
-  return {
-    city: aqi.location.name,
-    state: aqi.location.state,
-    latitude: aqi.location.latitude,
-    longitude: aqi.location.longitude,
-    cpcbAqi: aqi.cpcbAqi,
-    category: aqi.category,
-    dominantPollutant: aqi.dominantPollutant,
-    pm25: Number((aqi.readings.pm2_5 ?? 0).toFixed(1)),
-    pm10: Number((aqi.readings.pm10 ?? 0).toFixed(1)),
-    no2:
-      aqi.readings.nitrogen_dioxide !== null && aqi.readings.nitrogen_dioxide !== undefined
-        ? Number(aqi.readings.nitrogen_dioxide.toFixed(1))
-        : undefined,
-    safestOutdoorWindow: `${aqi.windows.safestOutdoorWindow.startLabel}–${aqi.windows.safestOutdoorWindow.endLabel}`,
-    safeVentilationWindow: `${aqi.windows.safeVentilationWindow.startLabel}–${aqi.windows.safeVentilationWindow.endLabel}`,
-    peakSmogWindow: `${aqi.windows.peakSmogWindow.startLabel}–${aqi.windows.peakSmogWindow.endLabel}`,
-    crossVentilationAdvised: aqi.windows.crossVentilationAdvised,
-    fetchedAtIst: aqi.fetchedAtIst,
-  };
-}
-
-function WorkspaceContent({ initialAqi = null, initialAdvisory = null }: VayuGuideWorkspaceProps) {
+function WorkspaceContent() {
   const [activePresetId, setActivePresetId] = useState<string | null>(DEFAULT_PRESET.id);
   const [location, setLocation] = useState<GeocodeLocation>(DEFAULT_PRESET.location);
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PRESET.profile);
 
-  const [aqi, setAqi] = useState<AqiSnapshot | null>(initialAqi);
-  const [isLoadingAqi, setIsLoadingAqi] = useState<boolean>(!initialAqi);
-  const [aqiError, setAqiError] = useState<string | null>(null);
+  const live = useLiveAqi(location);
+  const aqiContext = useMemo(() => (live.aqi ? toAqiContext(live.aqi) : null), [live.aqi]);
+  const plan = useAdvisoryPlan(aqiContext, profile);
+  const impact = useMemo(
+    () => (live.aqi ? calculateDirectImpact(live.aqi, profile) : null),
+    [live.aqi, profile],
+  );
+  const decision = useMemo(
+    () => (live.aqi ? evaluateDecisions(buildDecisionContext(live.aqi, profile)) : null),
+    [live.aqi, profile],
+  );
 
-  const [advisory, setAdvisory] = useState<RecommendationsResponsePayload | null>(initialAdvisory);
-  const [isLoadingAdvisory, setIsLoadingAdvisory] = useState<boolean>(false);
-  const [advisoryError, setAdvisoryError] = useState<string | null>(null);
-
-  const aqiAbortRef = useRef<AbortController | null>(null);
-  const advisoryAbortRef = useRef<AbortController | null>(null);
-  const skipFirstFetchRef = useRef<boolean>(Boolean(initialAqi));
-  const skipFirstAdvisoryRef = useRef<boolean>(Boolean(initialAdvisory));
-
-  const fetchLiveAqi = useCallback(async (loc: GeocodeLocation) => {
-    aqiAbortRef.current?.abort();
-    const controller = new AbortController();
-    aqiAbortRef.current = controller;
-
-    setIsLoadingAqi(true);
-    setAqiError(null);
-
-    try {
-      const params = new URLSearchParams({
-        lat: String(loc.latitude),
-        lon: String(loc.longitude),
-        city: loc.name,
-        state: loc.state,
-      });
-      const response = await fetch(`/api/aqi?${params.toString()}`, {
-        signal: controller.signal,
-      });
-      if (!response.ok) {
-        const errData = (await response.json().catch(() => ({}))) as { error?: string };
-        setAqiError(errData.error ?? "Failed to fetch live AQI data.");
-        return;
-      }
-      const snapshot = (await response.json()) as AqiSnapshot;
-      setAqi(snapshot);
-    } catch (err) {
-      if (!isAbortError(err)) {
-        setAqiError("Unable to reach the live AQI service. Please retry.");
-      }
-    } finally {
-      setIsLoadingAqi(false);
-    }
-  }, []);
-
-  const aqiContext = useMemo(() => (aqi ? toAqiContext(aqi) : null), [aqi]);
-
-  const fetchAdvisoryPlan = useCallback(async (ctx: AqiContextInput, userProfile: UserProfile) => {
-    advisoryAbortRef.current?.abort();
-    const controller = new AbortController();
-    advisoryAbortRef.current = controller;
-
-    setIsLoadingAdvisory(true);
-    setAdvisoryError(null);
-
-    try {
-      const response = await fetch("/api/recommendations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify({
-          aqiContext: ctx,
-          profile: userProfile,
-        }),
-      });
-      if (!response.ok) {
-        const errData = (await response.json().catch(() => ({}))) as { error?: string };
-        setAdvisoryError(errData.error ?? "Unable to generate advisory recommendations.");
-        return;
-      }
-      const payload = (await response.json()) as RecommendationsResponsePayload;
-      setAdvisory(payload);
-    } catch (err) {
-      if (!isAbortError(err)) {
-        setAdvisoryError("Network error while updating your advisory plan.");
-      }
-    } finally {
-      setIsLoadingAdvisory(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (skipFirstFetchRef.current) {
-      skipFirstFetchRef.current = false;
-      return;
-    }
-    void fetchLiveAqi(location);
-    return () => {
-      aqiAbortRef.current?.abort();
-    };
-  }, [location, fetchLiveAqi]);
-
-  useEffect(() => {
-    if (!aqiContext) {
-      return;
-    }
-    if (skipFirstAdvisoryRef.current) {
-      skipFirstAdvisoryRef.current = false;
-      return;
-    }
-    void fetchAdvisoryPlan(aqiContext, profile);
-    return () => {
-      advisoryAbortRef.current?.abort();
-    };
-  }, [aqiContext, profile, fetchAdvisoryPlan]);
-
-  const impact = useMemo(() => (aqi ? calculateDirectImpact(aqi, profile) : null), [aqi, profile]);
-
-  const handleSelectLocation = (loc: GeocodeLocation) => {
-    setActivePresetId(null);
-    setLocation(loc);
-  };
-
-  const handleSelectPreset = (preset: EvaluatorPreset) => {
-    setActivePresetId(preset.id);
-    setLocation(preset.location);
-    setProfile(preset.profile);
-  };
+  const statusMessage = live.isLoading
+    ? `Loading live AQI for ${location.name}…`
+    : live.aqi
+      ? `Live AQI for ${live.aqi.location.name}: ${live.aqi.cpcbAqi}, ${live.aqi.category}.`
+      : "";
 
   return (
     <div className="space-y-6">
+      <p role="status" className="sr-only">
+        {statusMessage}
+      </p>
+
       <LocationSelector
         activeLocation={location}
         activePresetId={activePresetId}
-        isLoadingAqi={isLoadingAqi}
-        onSelectLocation={handleSelectLocation}
-        onSelectPreset={handleSelectPreset}
+        isLoadingAqi={live.isLoading}
+        onSelectLocation={(loc) => {
+          setActivePresetId(null);
+          setLocation(loc);
+        }}
+        onSelectPreset={(preset: EvaluatorPreset) => {
+          setActivePresetId(preset.id);
+          setLocation(preset.location);
+          setProfile(preset.profile);
+        }}
       />
 
       <AqiOverview
-        aqi={aqi}
-        isLoading={isLoadingAqi}
-        error={aqiError}
-        onRefresh={() => void fetchLiveAqi(location)}
+        aqi={live.aqi}
+        isLoading={live.isLoading}
+        error={live.error}
+        onRefresh={live.refresh}
       />
+
+      <DecisionPanel decision={decision} />
 
       <PersonaConfigurator
         profile={profile}
@@ -201,28 +81,24 @@ function WorkspaceContent({ initialAqi = null, initialAdvisory = null }: VayuGui
       <ImpactBreakdown impact={impact} />
 
       <AdvisoryTabs
-        advisory={advisory}
-        isLoading={isLoadingAdvisory}
-        error={advisoryError}
-        onRegenerate={() => {
-          if (aqiContext) {
-            void fetchAdvisoryPlan(aqiContext, profile);
-          }
-        }}
+        advisory={plan.advisory}
+        isLoading={plan.isLoading}
+        error={plan.error}
+        onRegenerate={plan.regenerate}
       />
 
-      <AiChatPanel aqi={aqi} profile={profile} aqiContext={aqiContext} />
+      <AiChatPanel aqi={live.aqi} profile={profile} aqiContext={aqiContext} />
     </div>
   );
 }
 
 /**
- * Interactive VayuGuide workspace wrapped in a React Error Boundary.
+ * Interactive VayuGuide workspace wrapped in a React error boundary.
  */
-export function VayuGuideWorkspace(props: VayuGuideWorkspaceProps) {
+export function VayuGuideWorkspace() {
   return (
     <ErrorBoundary>
-      <WorkspaceContent {...props} />
+      <WorkspaceContent />
     </ErrorBoundary>
   );
 }
