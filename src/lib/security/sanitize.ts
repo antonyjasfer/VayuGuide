@@ -1,33 +1,27 @@
-const ALLOWED_UPSTREAM_HOSTS = new Set<string>([
-  "geocoding-api.open-meteo.com",
-  "air-quality-api.open-meteo.com",
-]);
+const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+const WHITESPACE_RUN = /\s+/g;
+/** Characters that could forge prompt delimiters such as `</user_question>`. */
+const ANGLE_BRACKETS = /[<>]/g;
 
 /**
- * Strips ASCII control characters, collapses excessive whitespace, and enforces a strict max length.
+ * Strips ASCII control characters, collapses whitespace runs, trims and truncates.
+ * @param input Untrusted text.
+ * @param maxLength Maximum length kept (at least 1).
  */
 export function sanitizeUserText(input: string, maxLength: number = 500): string {
-  const withoutControlChars = input.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
-  const normalized = withoutControlChars.replace(/\s+/g, " ").trim();
-  return normalized.slice(0, Math.max(1, maxLength));
+  return input
+    .replace(CONTROL_CHARS, "")
+    .replace(WHITESPACE_RUN, " ")
+    .trim()
+    .slice(0, Math.max(1, maxLength));
 }
 
 /**
- * Validates that an outbound upstream URL uses HTTPS and matches the hardcoded Open-Meteo allowlist.
+ * Sanitises text destined for an LLM prompt: {@link sanitizeUserText} plus removal of
+ * angle brackets, so user text can never close or open the prompt's XML-style delimiters.
+ * @param input Untrusted text.
+ * @param maxLength Maximum length kept.
  */
-export function assertSafeUpstreamUrl(url: URL): URL {
-  if (url.protocol !== "https:") {
-    throw new Error("Blocked non-HTTPS upstream request.");
-  }
-  if (!ALLOWED_UPSTREAM_HOSTS.has(url.hostname)) {
-    throw new Error("Blocked unapproved upstream hostname.");
-  }
-  return url;
-}
-
-/**
- * Returns a safe generic error message without leaking stack traces or internal details.
- */
-export function sanitizeErrorMessage(fallback: string): string {
-  return fallback;
+export function sanitizeForPrompt(input: string, maxLength: number): string {
+  return sanitizeUserText(input.replace(ANGLE_BRACKETS, " "), maxLength);
 }

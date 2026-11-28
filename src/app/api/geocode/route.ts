@@ -1,133 +1,43 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { TTLCache } from "@/lib/cache/ttlCache";
-import type { GeocodeLocation } from "@/lib/domain/types";
-import {
-  assertSafeUpstreamUrl,
-  sanitizeErrorMessage,
-  sanitizeUserText,
-} from "@/lib/security/sanitize";
+import { INPUT_LIMITS } from "@/lib/constants";
+import { enforceRateLimit, jsonError, upstreamFailure } from "@/lib/http/responses";
+import { geocodeRateLimiter } from "@/lib/security/rateLimit";
+import { sanitizeUserText } from "@/lib/security/sanitize";
+import { searchIndianCities } from "@/lib/services/openMeteo";
 
-const geocodeQuerySchema = z.object({
-  q: z.string().trim().min(2, "Enter at least 2 characters").max(80, "Query too long"),
-});
+const geocodeQuerySchema = z
+  .string()
+  .max(INPUT_LIMITS.CITY_QUERY_MAX_CHARS)
+  .transform((value) => sanitizeUserText(value, INPUT_LIMITS.CITY_QUERY_MAX_CHARS))
+  .pipe(z.string().min(INPUT_LIMITS.CITY_QUERY_MIN_CHARS));
 
-const openMeteoGeocodeSchema = z.object({
-  results: z
-    .array(
-      z.object({
-        id: z.number(),
-        name: z.string(),
-        latitude: z.number(),
-        longitude: z.number(),
-        country: z.string().optional(),
-        country_code: z.string().optional(),
-        admin1: z.string().optional(),
-      }),
-    )
-    .optional(),
-});
-
-// 24-hour TTL for Indian city geocoding results
-const geocodeCache = new TTLCache<GeocodeLocation[]>(250, 24 * 60 * 60 * 1000);
+/** City lookups barely change: cache at the CDN for a day. */
+const GEOCODE_CACHE_CONTROL = "public, max-age=3600, s-maxage=86400";
 
 /**
- * Exposes cache clearing for automated tests.
- */
-export function clearGeocodeCache(): void {
-  geocodeCache.clear();
-}
-
-/**
- * Searches Indian cities/towns using the keyless Open-Meteo Geocoding API with 24h TTL caching.
+ * GET /api/geocode?q — Indian city/town search via the keyless Open-Meteo geocoder.
  */
 export async function GET(request: Request): Promise<NextResponse> {
-  const { searchParams } = new URL(request.url);
-  const rawQuery = sanitizeUserText(searchParams.get("q") ?? "", 80);
+  const limited = enforceRateLimit(
+    geocodeRateLimiter,
+    request,
+    "Too many searches. Please wait a moment.",
+  );
+  if (limited) return limited;
 
-  const parsed = geocodeQuerySchema.safeParse({ q: rawQuery });
+  const parsed = geocodeQuerySchema.safeParse(new URL(request.url).searchParams.get("q") ?? "");
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Please provide a valid Indian city name (2-80 characters)." },
-      { status: 400 },
-    );
-  }
-
-  const cacheKey = parsed.data.q.toLowerCase();
-  const cached = geocodeCache.get(cacheKey);
-  if (cached.hit && cached.value) {
-    return NextResponse.json(
-      { results: cached.value },
-      {
-        status: 200,
-        headers: { "X-Cache": "HIT" },
-      },
-    );
+    return jsonError(400, "Please provide a valid Indian city name (2-80 characters).");
   }
 
   try {
-    const upstreamUrl = new URL("https://geocoding-api.open-meteo.com/v1/search");
-    upstreamUrl.searchParams.set("name", parsed.data.q);
-    upstreamUrl.searchParams.set("count", "8");
-    upstreamUrl.searchParams.set("language", "en");
-    upstreamUrl.searchParams.set("format", "json");
-    upstreamUrl.searchParams.set("countryCode", "IN");
-
-    assertSafeUpstreamUrl(upstreamUrl);
-
-    const response = await fetch(upstreamUrl.toString(), {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(8000),
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return NextResponse.json(
-        { error: "Location lookup service is temporarily unavailable." },
-        { status: 502 },
-      );
-    }
-
-    const rawJson: unknown = await response.json();
-    const validated = openMeteoGeocodeSchema.safeParse(rawJson);
-    if (!validated.success) {
-      return NextResponse.json(
-        { error: "Unexpected response from location lookup service." },
-        { status: 502 },
-      );
-    }
-
-    const mapped: GeocodeLocation[] = (validated.data.results ?? [])
-      .filter((item) => !item.country_code || item.country_code.toUpperCase() === "IN")
-      .map((item) => {
-        const state = item.admin1 ?? "India";
-        return {
-          id: item.id,
-          name: item.name,
-          state,
-          country: item.country ?? "India",
-          latitude: Number(item.latitude.toFixed(4)),
-          longitude: Number(item.longitude.toFixed(4)),
-          displayName: state && state !== item.name ? `${item.name}, ${state}` : item.name,
-        };
-      });
-
-    geocodeCache.set(cacheKey, mapped);
-
+    const { results, cacheHit } = await searchIndianCities(parsed.data);
     return NextResponse.json(
-      { results: mapped },
-      {
-        status: 200,
-        headers: { "X-Cache": "MISS" },
-      },
+      { results },
+      { headers: { "Cache-Control": GEOCODE_CACHE_CONTROL, "X-Cache": cacheHit ? "HIT" : "MISS" } },
     );
-  } catch {
-    return NextResponse.json(
-      {
-        error: sanitizeErrorMessage("Unable to search Indian cities right now. Please try again."),
-      },
-      { status: 502 },
-    );
+  } catch (error) {
+    return upstreamFailure(error, "Unable to search Indian cities right now. Please try again.");
   }
 }

@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Inter } from "next/font/google";
 import "./globals.css";
 
@@ -14,12 +15,24 @@ export const metadata: Metadata = {
     "Real-time Indian CPCB AQI advisor providing low-emission daily routines, indoor air quality hacks, and quantified health and emission impact for Indian households.",
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
+    { media: "(prefers-color-scheme: dark)", color: "#020617" },
+  ],
+};
+
 /** Root HTML shell: sets `lang`, the Inter font variable and global styles. */
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Reading request headers opts every page into per-request rendering, which is what lets
+  // Next.js stamp the middleware's CSP nonce onto its scripts (static HTML could not carry it).
+  await headers();
   return (
     <html lang="en" className={inter.variable}>
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">{children}</body>

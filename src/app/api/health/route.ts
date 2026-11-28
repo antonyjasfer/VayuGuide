@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { getServerEnv } from "@/lib/env";
 import { formatIstTimestamp } from "@/lib/domain/time";
+import { API_NO_STORE_HEADERS } from "@/lib/http/responses";
 
 /**
- * Health check endpoint verifying service readiness and active AI mode without exposing secrets.
+ * GET /api/health — readiness probe (Cloud Run / uptime checks). Reports the active AI
+ * mode by model name only; the key itself is never echoed.
  */
 export async function GET(): Promise<NextResponse> {
   const env = getServerEnv();
@@ -14,6 +16,6 @@ export async function GET(): Promise<NextResponse> {
       aiMode: env.geminiApiKey ? env.geminiModel : "deterministic-fallback",
       timestampIst: formatIstTimestamp(new Date()),
     },
-    { status: 200 },
+    { headers: API_NO_STORE_HEADERS },
   );
 }

@@ -1,0 +1,93 @@
+import { NextResponse } from "next/server";
+import { getClientIdentifier, type SlidingWindowRateLimiter } from "@/lib/security/rateLimit";
+import { UpstreamError } from "@/lib/services/http";
+
+const HTTP_STATUS = {
+  FORBIDDEN: 403,
+  TOO_MANY_REQUESTS: 429,
+  BAD_GATEWAY: 502,
+  GATEWAY_TIMEOUT: 504,
+} as const;
+
+/** Headers on every API response: never cache personalised data, never sniff. */
+export const API_NO_STORE_HEADERS: Readonly<Record<string, string>> = {
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+};
+
+/**
+ * Builds a JSON error with a fixed, user-safe message (never an exception message or stack).
+ * @param status HTTP status.
+ * @param message Generic client-facing text.
+ * @param headers Extra headers.
+ */
+export function jsonError(
+  status: number,
+  message: string,
+  headers: Record<string, string> = {},
+): NextResponse {
+  return NextResponse.json(
+    { error: message },
+    { status, headers: { ...API_NO_STORE_HEADERS, ...headers } },
+  );
+}
+
+/**
+ * Records one request against the limiter; returns a 429 response when over budget, else null.
+ * @param limiter Route-specific sliding-window limiter.
+ * @param request Incoming request (client IP taken from proxy headers).
+ * @param message Client-facing message for the 429.
+ */
+export function enforceRateLimit(
+  limiter: SlidingWindowRateLimiter,
+  request: Request,
+  message: string,
+): NextResponse | null {
+  const result = limiter.check(getClientIdentifier(request));
+  if (result.allowed) return null;
+  return jsonError(HTTP_STATUS.TOO_MANY_REQUESTS, message, {
+    "Retry-After": String(result.retryAfterSeconds),
+  });
+}
+
+function hostOf(value: string): string | null {
+  try {
+    return new URL(value).host;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Rejects cross-site browser POSTs (CSRF / quota abuse). Requests without an Origin header
+ * (curl, server-to-server) pass, since they cannot ride a victim's browser.
+ * @param request Incoming request.
+ * @returns 403 response for a foreign origin, otherwise null.
+ */
+export function checkSameOrigin(request: Request): NextResponse | null {
+  const origin = request.headers.get("origin");
+  if (origin === null) return null;
+  const allowedHosts = new Set(
+    [
+      hostOf(request.url),
+      request.headers.get("host"),
+      request.headers.get("x-forwarded-host"),
+    ].filter((h): h is string => typeof h === "string" && h.length > 0),
+  );
+  const originHost = hostOf(origin);
+  if (originHost !== null && allowedHosts.has(originHost)) return null;
+  return jsonError(HTTP_STATUS.FORBIDDEN, "Cross-origin requests are not allowed.");
+}
+
+/**
+ * Maps an upstream failure to 504 (timeout) or 502 (anything else) with a generic message.
+ * @param error Caught value.
+ * @param message Client-facing text.
+ */
+export function upstreamFailure(error: unknown, message: string): NextResponse {
+  const status =
+    error instanceof UpstreamError && error.kind === "timeout"
+      ? HTTP_STATUS.GATEWAY_TIMEOUT
+      : HTTP_STATUS.BAD_GATEWAY;
+  return jsonError(status, message);
+}

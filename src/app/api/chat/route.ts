@@ -1,57 +1,42 @@
 import { NextResponse } from "next/server";
+import { NETWORK } from "@/lib/constants";
+import { readJsonBody } from "@/lib/http/body";
+import {
+  API_NO_STORE_HEADERS,
+  checkSameOrigin,
+  enforceRateLimit,
+  jsonError,
+} from "@/lib/http/responses";
 import { chatRequestSchema } from "@/lib/schemas";
+import { chatRateLimiter } from "@/lib/security/rateLimit";
 import { generateChatReply } from "@/lib/services/gemini";
-import { chatRateLimiter, getClientIdentifier } from "@/lib/security/rateLimit";
-import { sanitizeErrorMessage, sanitizeUserText } from "@/lib/security/sanitize";
 
 /**
- * Conversational air quality Q&A endpoint grounded in live city AQI and household profile.
+ * POST /api/chat — conversational Q&A grounded in live city AQI and the household profile.
  */
 export async function POST(request: Request): Promise<NextResponse> {
-  const clientId = getClientIdentifier(request);
-  const limit = chatRateLimiter.check(clientId);
-  if (!limit.allowed) {
-    return NextResponse.json(
-      { error: "Too many chat questions. Please pause briefly before asking again." },
-      {
-        status: 429,
-        headers: { "Retry-After": String(limit.retryAfterSeconds) },
-      },
+  const blocked =
+    checkSameOrigin(request) ??
+    enforceRateLimit(
+      chatRateLimiter,
+      request,
+      "Too many chat questions. Please pause briefly before asking again.",
     );
-  }
+  if (blocked) return blocked;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
-  }
+  const body = await readJsonBody(request, NETWORK.MAX_JSON_BODY_BYTES);
+  if (!body.ok) return body.response;
 
-  const parsed = chatRequestSchema.safeParse(body);
+  const parsed = chatRequestSchema.safeParse(body.data);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Please enter a valid question (1-500 characters)." },
-      { status: 400 },
-    );
-  }
-
-  const cleanQuestion = sanitizeUserText(parsed.data.question, 500);
-  if (!cleanQuestion) {
-    return NextResponse.json({ error: "Question cannot be empty." }, { status: 400 });
+    return jsonError(400, "Please enter a valid question (1-500 characters).");
   }
 
   try {
-    const reply = await generateChatReply(
-      cleanQuestion,
-      parsed.data.history,
-      parsed.data.aqiContext,
-      parsed.data.profile,
-    );
-    return NextResponse.json(reply, { status: 200 });
+    const { question, history, aqiContext, profile } = parsed.data;
+    const reply = await generateChatReply(question, history, aqiContext, profile);
+    return NextResponse.json(reply, { headers: API_NO_STORE_HEADERS });
   } catch {
-    return NextResponse.json(
-      { error: sanitizeErrorMessage("Unable to answer your question right now.") },
-      { status: 500 },
-    );
+    return jsonError(500, "Unable to answer your question right now.");
   }
 }

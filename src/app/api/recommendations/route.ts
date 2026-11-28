@@ -1,88 +1,47 @@
 import { NextResponse } from "next/server";
-import { TTLCache } from "@/lib/cache/ttlCache";
-import { getServerEnv } from "@/lib/env";
-import { generateRecommendations } from "@/lib/services/gemini";
-import { recommendationsRequestSchema, type RecommendationsResponsePayload } from "@/lib/schemas";
-import { getClientIdentifier, recommendationsRateLimiter } from "@/lib/security/rateLimit";
-import { sanitizeErrorMessage } from "@/lib/security/sanitize";
-
-// 15-minute TTL cache for structured recommendations
-const recommendationsCache = new TTLCache<RecommendationsResponsePayload>(200, 15 * 60 * 1000);
-
-/**
- * Exposes cache clearing for automated tests.
- */
-export function clearRecommendationsCache(): void {
-  recommendationsCache.clear();
-}
+import { NETWORK } from "@/lib/constants";
+import { readJsonBody } from "@/lib/http/body";
+import {
+  API_NO_STORE_HEADERS,
+  checkSameOrigin,
+  enforceRateLimit,
+  jsonError,
+} from "@/lib/http/responses";
+import { recommendationsRequestSchema } from "@/lib/schemas";
+import { recommendationsRateLimiter } from "@/lib/security/rateLimit";
+import { getRecommendations } from "@/lib/services/advisory";
 
 /**
- * Generates grounded Morning/Afternoon/Evening routines, IAQ hacks, and sustainable alternatives.
+ * POST /api/recommendations — grounded Morning/Afternoon/Evening routine, IAQ hacks and
+ * sustainable swaps. Gemini when configured, deterministic rule engine otherwise.
  */
 export async function POST(request: Request): Promise<NextResponse> {
-  const clientId = getClientIdentifier(request);
-  const limit = recommendationsRateLimiter.check(clientId);
-  if (!limit.allowed) {
-    return NextResponse.json(
-      { error: "Too many advisory requests. Please wait a moment and try again." },
-      {
-        status: 429,
-        headers: { "Retry-After": String(limit.retryAfterSeconds) },
-      },
+  const blocked =
+    checkSameOrigin(request) ??
+    enforceRateLimit(
+      recommendationsRateLimiter,
+      request,
+      "Too many advisory requests. Please wait a moment and try again.",
     );
-  }
+  if (blocked) return blocked;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
-  }
+  const body = await readJsonBody(request, NETWORK.MAX_JSON_BODY_BYTES);
+  if (!body.ok) return body.response;
 
-  const parsed = recommendationsRequestSchema.safeParse(body);
+  const parsed = recommendationsRequestSchema.safeParse(body.data);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Invalid AQI context or household profile parameters." },
-      { status: 400 },
-    );
-  }
-
-  const { aqiContext, profile } = parsed.data;
-  const env = getServerEnv();
-  const modeKey = env.geminiApiKey ? `${env.aiBaseUrl ?? "google"}:${env.geminiModel}` : "fallback";
-  const aqiBucket = Math.round(aqiContext.cpcbAqi / 10) * 10;
-  const cacheKey = [
-    modeKey,
-    aqiContext.city.toLowerCase(),
-    aqiBucket,
-    aqiContext.safestOutdoorWindow,
-    profile.persona,
-    profile.commuteMode,
-    profile.dailyDistanceKm,
-    profile.purifierStatus,
-    profile.sensitivity,
-    profile.language,
-  ].join("|");
-
-  const cached = recommendationsCache.get(cacheKey);
-  if (cached.hit && cached.value) {
-    return NextResponse.json(cached.value, {
-      status: 200,
-      headers: { "X-Cache": "HIT" },
-    });
+    return jsonError(400, "Invalid AQI context or household profile parameters.");
   }
 
   try {
-    const result = await generateRecommendations(aqiContext, profile);
-    recommendationsCache.set(cacheKey, result);
-    return NextResponse.json(result, {
-      status: 200,
-      headers: { "X-Cache": "MISS" },
+    const { payload, cacheHit } = await getRecommendations(
+      parsed.data.aqiContext,
+      parsed.data.profile,
+    );
+    return NextResponse.json(payload, {
+      headers: { ...API_NO_STORE_HEADERS, "X-Cache": cacheHit ? "HIT" : "MISS" },
     });
   } catch {
-    return NextResponse.json(
-      { error: sanitizeErrorMessage("Unable to generate advisory plan right now.") },
-      { status: 500 },
-    );
+    return jsonError(500, "Unable to generate advisory plan right now.");
   }
 }

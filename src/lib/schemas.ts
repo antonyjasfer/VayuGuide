@@ -1,4 +1,15 @@
 import { z } from "zod";
+import { INPUT_LIMITS } from "@/lib/constants";
+import { sanitizeUserText } from "@/lib/security/sanitize";
+
+/** String that is length-capped, stripped of control characters, then required non-empty. */
+function cleanText(maxChars: number) {
+  return z
+    .string()
+    .max(maxChars)
+    .transform((value) => sanitizeUserText(value, maxChars))
+    .pipe(z.string().min(1));
+}
 
 export const personaIdSchema = z.enum([
   "family",
@@ -107,12 +118,12 @@ export const recommendationsResponseSchema = z.object({
 
 export const chatMessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
-  content: z.string().trim().min(1).max(1000),
+  content: cleanText(INPUT_LIMITS.HISTORY_MESSAGE_MAX_CHARS),
 });
 
 export const chatRequestSchema = z.object({
-  question: z.string().trim().min(1).max(500),
-  history: z.array(chatMessageSchema).max(8).default([]),
+  question: cleanText(INPUT_LIMITS.QUESTION_MAX_CHARS),
+  history: z.array(chatMessageSchema).max(INPUT_LIMITS.HISTORY_MAX_TURNS).default([]),
   aqiContext: aqiContextSchema,
   profile: userProfileSchema,
 });

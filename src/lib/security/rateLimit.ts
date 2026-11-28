@@ -1,3 +1,5 @@
+import { RATE_LIMIT } from "@/lib/constants";
+
 export interface RateLimitResult {
   allowed: boolean;
   remaining: number;
@@ -88,5 +90,15 @@ export function getClientIdentifier(request: Request): string {
   return "local-client";
 }
 
-export const recommendationsRateLimiter = new SlidingWindowRateLimiter(20, 60_000, 1000);
-export const chatRateLimiter = new SlidingWindowRateLimiter(30, 60_000, 1000);
+function limiterFor(maxRequests: number): SlidingWindowRateLimiter {
+  return new SlidingWindowRateLimiter(maxRequests, RATE_LIMIT.WINDOW_MS, RATE_LIMIT.MAX_CLIENTS);
+}
+
+/** Gemini-backed advisory plans: the most expensive route. */
+export const recommendationsRateLimiter = limiterFor(RATE_LIMIT.RECOMMENDATIONS);
+/** Grounded chat questions. */
+export const chatRateLimiter = limiterFor(RATE_LIMIT.CHAT);
+/** Live AQI lookups (proxied to Open-Meteo). */
+export const aqiRateLimiter = limiterFor(RATE_LIMIT.AQI);
+/** City search (proxied to Open-Meteo geocoding). */
+export const geocodeRateLimiter = limiterFor(RATE_LIMIT.GEOCODE);
