@@ -37,6 +37,12 @@ export default function HomePage() {
               Live AQI
             </a>
             <a
+              href="#decision-heading"
+              className="font-medium text-slate-700 hover:text-slate-900 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+            >
+              Why
+            </a>
+            <a
               href="#impact-heading"
               className="font-medium text-slate-700 hover:text-slate-900 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
             >
