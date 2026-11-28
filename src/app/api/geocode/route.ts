@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { TTLCache } from "@/lib/cache/ttlCache";
 import type { GeocodeLocation } from "@/lib/aqi/types";
-import { assertSafeUpstreamUrl, sanitizeErrorMessage, sanitizeUserText } from "@/lib/security/sanitize";
+import {
+  assertSafeUpstreamUrl,
+  sanitizeErrorMessage,
+  sanitizeUserText,
+} from "@/lib/security/sanitize";
 
 const geocodeQuerySchema = z.object({
   q: z.string().trim().min(2, "Enter at least 2 characters").max(80, "Query too long"),
@@ -120,7 +124,9 @@ export async function GET(request: Request): Promise<NextResponse> {
     );
   } catch {
     return NextResponse.json(
-      { error: sanitizeErrorMessage("Unable to search Indian cities right now. Please try again.") },
+      {
+        error: sanitizeErrorMessage("Unable to search Indian cities right now. Please try again."),
+      },
       { status: 502 },
     );
   }

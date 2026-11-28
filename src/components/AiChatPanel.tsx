@@ -151,9 +151,7 @@ export function AiChatPanel({ aqi, profile, aqiContext }: AiChatPanelProps) {
               }`}
             >
               <div className="mb-1 flex items-center justify-between gap-2 text-xs opacity-80">
-                <span className="font-semibold">
-                  {turn.role === "user" ? "You" : "VayuGuide"}
-                </span>
+                <span className="font-semibold">{turn.role === "user" ? "You" : "VayuGuide"}</span>
                 {turn.badge ? <span>{turn.badge}</span> : null}
               </div>
               <p className="whitespace-pre-line leading-relaxed">{turn.content}</p>

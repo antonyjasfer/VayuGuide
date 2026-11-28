@@ -1,9 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  generateFallbackAdvisoryPlan,
-  generateFallbackChatAnswer,
-} from "@/lib/ai/fallback";
+import { generateFallbackAdvisoryPlan, generateFallbackChatAnswer } from "@/lib/ai/fallback";
 import type { AqiContextInput } from "@/lib/ai/schemas";
 import type { UserProfile } from "@/lib/aqi/types";
 
@@ -216,36 +213,26 @@ describe("AI advisory & fallback engines", () => {
 
     // Chat Gemini empty text -> fallback
     mockGenerateContent.mockResolvedValueOnce({ text: "   " });
-    const chatEmptyFallback = await generateChatReply(
-      "Best commute swap?",
-      [],
-      severeAqi,
-      {
-        persona: "commuter",
-        commuteMode: "car",
-        dailyDistanceKm: 14,
-        purifierStatus: "none",
-        sensitivity: "none",
-        language: "en",
-      },
-    );
+    const chatEmptyFallback = await generateChatReply("Best commute swap?", [], severeAqi, {
+      persona: "commuter",
+      commuteMode: "car",
+      dailyDistanceKm: 14,
+      purifierStatus: "none",
+      sensitivity: "none",
+      language: "en",
+    });
     expect(chatEmptyFallback.engine).toBe("fallback");
 
     // Chat Gemini error -> fallback
     mockGenerateContent.mockRejectedValueOnce(new Error("Network error"));
-    const chatErrorFallback = await generateChatReply(
-      "Best commute swap?",
-      [],
-      severeAqi,
-      {
-        persona: "commuter",
-        commuteMode: "car",
-        dailyDistanceKm: 14,
-        purifierStatus: "none",
-        sensitivity: "none",
-        language: "en",
-      },
-    );
+    const chatErrorFallback = await generateChatReply("Best commute swap?", [], severeAqi, {
+      persona: "commuter",
+      commuteMode: "car",
+      dailyDistanceKm: 14,
+      purifierStatus: "none",
+      sensitivity: "none",
+      language: "en",
+    });
     expect(chatErrorFallback.engine).toBe("fallback");
   });
 

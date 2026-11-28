@@ -1,18 +1,7 @@
-export type CpcbCategory =
-  | "Good"
-  | "Satisfactory"
-  | "Moderate"
-  | "Poor"
-  | "Very Poor"
-  | "Severe";
+export type CpcbCategory = "Good" | "Satisfactory" | "Moderate" | "Poor" | "Very Poor" | "Severe";
 
 export type PollutantId =
-  | "pm2_5"
-  | "pm10"
-  | "nitrogen_dioxide"
-  | "sulphur_dioxide"
-  | "carbon_monoxide"
-  | "ozone";
+  "pm2_5" | "pm10" | "nitrogen_dioxide" | "sulphur_dioxide" | "carbon_monoxide" | "ozone";
 
 export interface PollutantSubIndex {
   pollutant: PollutantId;

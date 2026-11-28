@@ -8,7 +8,11 @@ import {
   formatIstTimestamp,
   getIstHourInfo,
 } from "@/lib/aqi/cpcb";
-import { assertSafeUpstreamUrl, sanitizeErrorMessage, sanitizeUserText } from "@/lib/security/sanitize";
+import {
+  assertSafeUpstreamUrl,
+  sanitizeErrorMessage,
+  sanitizeUserText,
+} from "@/lib/security/sanitize";
 
 const aqiQuerySchema = z.object({
   lat: z.coerce.number().min(-90).max(90),
@@ -105,7 +109,9 @@ export async function GET(request: Request): Promise<NextResponse> {
     lat: searchParams.get("lat"),
     lon: searchParams.get("lon"),
     city: searchParams.get("city") ? sanitizeUserText(searchParams.get("city")!, 100) : undefined,
-    state: searchParams.get("state") ? sanitizeUserText(searchParams.get("state")!, 100) : undefined,
+    state: searchParams.get("state")
+      ? sanitizeUserText(searchParams.get("state")!, 100)
+      : undefined,
   });
 
   if (!parsed.success) {

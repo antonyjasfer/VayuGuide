@@ -165,7 +165,8 @@ export function getCpcbCategoryMetadata(aqi: number): {
     accentHex: "#991b1b",
     healthStatement:
       "Health emergency: affects healthy people and seriously impacts those with existing conditions.",
-    maskGuidance: "Avoid outdoor exposure; wear fit-tested N99 respirator if travel is unavoidable.",
+    maskGuidance:
+      "Avoid outdoor exposure; wear fit-tested N99 respirator if travel is unavoidable.",
   };
 }
 

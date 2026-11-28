@@ -53,11 +53,7 @@ export function calculateDirectImpact(
   // Typical adult/household weighted daily breathing volume: 16 m³/day (0.67 m³/hr).
   const dailyBreathingM3 = profile.persona === "student" ? 18 : 16;
   const outdoorHours =
-    profile.persona === "student"
-      ? 2.5
-      : profile.commuteMode === "wfh"
-        ? 1.0
-        : 2.0;
+    profile.persona === "student" ? 2.5 : profile.commuteMode === "wfh" ? 1.0 : 2.0;
   const indoorHours = 24 - outdoorHours;
 
   const sensitivityMultiplier = profile.sensitivity === "none" ? 1.0 : 1.15;
@@ -107,8 +103,12 @@ export function calculateDirectImpact(
     // Shifting 3 days/week to Metro/Bus + 1 WFH/errand consolidation day
     const savedCo2PerKm = Math.max(0, currentCo2PerKm - COMMUTE_CO2_G_PER_KM.transit);
     const savedPmPerKm = Math.max(0, currentPmPerKm - COMMUTE_PM25_G_PER_KM.transit);
-    weeklyCo2AvoidedKg = Number(((distanceKm * savedCo2PerKm * 3 + distanceKm * currentCo2PerKm) / 1000).toFixed(1));
-    weeklyTailpipePm25AvoidedG = Number((distanceKm * savedPmPerKm * 3 + distanceKm * currentPmPerKm).toFixed(2));
+    weeklyCo2AvoidedKg = Number(
+      ((distanceKm * savedCo2PerKm * 3 + distanceKm * currentCo2PerKm) / 1000).toFixed(1),
+    );
+    weeklyTailpipePm25AvoidedG = Number(
+      (distanceKm * savedPmPerKm * 3 + distanceKm * currentPmPerKm).toFixed(2),
+    );
     recommendedSwapLabel =
       profile.commuteMode === "car"
         ? "Swap 3 days/week to Metro/Bus + 1 trip-chained WFH day"
@@ -118,17 +118,21 @@ export function calculateDirectImpact(
     const savedPmPerKm = Math.max(0, currentPmPerKm - COMMUTE_PM25_G_PER_KM.transit);
     weeklyCo2AvoidedKg = Number(((distanceKm * savedCo2PerKm * 3) / 1000).toFixed(1));
     weeklyTailpipePm25AvoidedG = Number((distanceKm * savedPmPerKm * 3).toFixed(2));
-    recommendedSwapLabel = "Shift 3 two-wheeler trips/week to Metro/Bus (reduces direct exhaust inhalation too)";
+    recommendedSwapLabel =
+      "Shift 3 two-wheeler trips/week to Metro/Bus (reduces direct exhaust inhalation too)";
   } else if (profile.commuteMode === "transit") {
     // Errand consolidation (~4 km avoided local auto trip/week)
-    weeklyCo2AvoidedKg = Number(((4 * COMMUTE_CO2_G_PER_KM.auto_cab + distanceKm * 0.2 * 28 * 5) / 1000).toFixed(1));
+    weeklyCo2AvoidedKg = Number(
+      ((4 * COMMUTE_CO2_G_PER_KM.auto_cab + distanceKm * 0.2 * 28 * 5) / 1000).toFixed(1),
+    );
     weeklyTailpipePm25AvoidedG = Number((4 * COMMUTE_PM25_G_PER_KM.auto_cab).toFixed(2));
     recommendedSwapLabel = "Maintain Metro/Bus commute + batch local errands into 1 walking loop";
   } else {
     // Walk/Cycle or WFH: avoiding 2 weekly short auto errands (~6 km total)
     weeklyCo2AvoidedKg = Number(((6 * COMMUTE_CO2_G_PER_KM.auto_cab) / 1000).toFixed(1));
     weeklyTailpipePm25AvoidedG = Number((6 * COMMUTE_PM25_G_PER_KM.auto_cab).toFixed(2));
-    recommendedSwapLabel = "Maintain zero-tailpipe routine + consolidate household deliveries/errands";
+    recommendedSwapLabel =
+      "Maintain zero-tailpipe routine + consolidate household deliveries/errands";
   }
 
   return {

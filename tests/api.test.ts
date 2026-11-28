@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as healthGet } from "@/app/api/health/route";
 import { GET as geocodeGet, clearGeocodeCache } from "@/app/api/geocode/route";
 import { GET as aqiGet, clearAqiCache } from "@/app/api/aqi/route";
-import { POST as recommendationsPost, clearRecommendationsCache } from "@/app/api/recommendations/route";
+import {
+  POST as recommendationsPost,
+  clearRecommendationsCache,
+} from "@/app/api/recommendations/route";
 import { POST as chatPost } from "@/app/api/chat/route";
 import { chatRateLimiter, recommendationsRateLimiter } from "@/lib/security/rateLimit";
 
@@ -92,7 +95,9 @@ describe("API routes", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     clearGeocodeCache();
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("Upstream error", { status: 500 }));
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response("Upstream error", { status: 500 }),
+    );
     const failRes = await geocodeGet(new Request("http://localhost/api/geocode?q=Pune"));
     expect(failRes.status).toBe(502);
   });
@@ -101,7 +106,10 @@ describe("API routes", () => {
     const invalidRes = await aqiGet(new Request("http://localhost/api/aqi?lat=999&lon=77"));
     expect(invalidRes.status).toBe(400);
 
-    const hours = Array.from({ length: 24 }, (_, idx) => `2026-11-27T${String(idx).padStart(2, "0")}:00`);
+    const hours = Array.from(
+      { length: 24 },
+      (_, idx) => `2026-11-27T${String(idx).padStart(2, "0")}:00`,
+    );
     const pm25Series = hours.map((_, idx) => (idx >= 13 && idx <= 15 ? 45 : 155));
     const pm10Series = hours.map(() => 210);
 
@@ -152,7 +160,9 @@ describe("API routes", () => {
     expect(hitRes.headers.get("X-Cache")).toBe("HIT");
 
     clearAqiCache();
-    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new DOMException("Timed out", "TimeoutError"));
+    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(
+      new DOMException("Timed out", "TimeoutError"),
+    );
     const timeoutRes = await aqiGet(new Request("http://localhost/api/aqi?lat=19.07&lon=72.87"));
     expect(timeoutRes.status).toBe(502);
   });

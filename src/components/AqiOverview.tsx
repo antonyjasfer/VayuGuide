@@ -45,10 +45,7 @@ export function AqiOverview({ aqi, isLoading, error, onRefresh }: AqiOverviewPro
           disabled={isLoading}
           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <RefreshCw
-            className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`}
-            aria-hidden="true"
-          />
+          <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} aria-hidden="true" />
           {isLoading ? "Refreshing..." : "Refresh Live AQI"}
         </button>
       </div>
@@ -74,7 +71,9 @@ export function AqiOverview({ aqi, isLoading, error, onRefresh }: AqiOverviewPro
                   </span>
                 </div>
 
-                <p className="mt-3 text-sm leading-relaxed text-slate-800">{meta.healthStatement}</p>
+                <p className="mt-3 text-sm leading-relaxed text-slate-800">
+                  {meta.healthStatement}
+                </p>
 
                 <div className="mt-3 flex items-start gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800">
                   <ShieldCheck

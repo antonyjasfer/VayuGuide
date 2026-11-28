@@ -127,7 +127,9 @@ export function PersonaConfigurator({ profile, onChange }: PersonaConfiguratorPr
             value={profile.dailyDistanceKm}
             onChange={(e) => {
               const val = Number.parseFloat(e.target.value);
-              const clamped = Number.isFinite(val) ? Math.min(150, Math.max(0, Math.round(val))) : 0;
+              const clamped = Number.isFinite(val)
+                ? Math.min(150, Math.max(0, Math.round(val)))
+                : 0;
               onChange({ ...profile, dailyDistanceKm: clamped });
             }}
             className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:border-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"

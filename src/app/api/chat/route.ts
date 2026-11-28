@@ -37,10 +37,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   const cleanQuestion = sanitizeUserText(parsed.data.question, 500);
   if (!cleanQuestion) {
-    return NextResponse.json(
-      { error: "Question cannot be empty." },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "Question cannot be empty." }, { status: 400 });
   }
 
   try {

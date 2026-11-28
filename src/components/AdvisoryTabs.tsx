@@ -79,7 +79,10 @@ export function AdvisoryTabs({ advisory, isLoading, error, onRegenerate }: Advis
             disabled={isLoading}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:opacity-60"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} aria-hidden="true" />
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`}
+              aria-hidden="true"
+            />
             Regenerate Plan
           </button>
         </div>
@@ -168,7 +171,10 @@ export function AdvisoryTabs({ advisory, isLoading, error, onRegenerate }: Advis
 
                 <div className="mt-4 space-y-2 border-t border-slate-200 pt-3">
                   <p className="flex items-start gap-1.5 text-xs font-medium text-slate-900">
-                    <Shield className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-700" aria-hidden="true" />
+                    <Shield
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-700"
+                      aria-hidden="true"
+                    />
                     <span>{slot.maskAdvice}</span>
                   </p>
                   <p className="text-xs text-slate-700">
@@ -242,7 +248,9 @@ export function AdvisoryTabs({ advisory, isLoading, error, onRegenerate }: Advis
                   <p className="mt-2 text-sm leading-relaxed text-slate-700">{alt.swapAction}</p>
                 </div>
                 <div className="mt-4 space-y-2 border-t border-slate-200 pt-3">
-                  <p className="text-xs font-semibold text-emerald-900">{alt.estimatedImpactNote}</p>
+                  <p className="text-xs font-semibold text-emerald-900">
+                    {alt.estimatedImpactNote}
+                  </p>
                   <p className="text-xs text-slate-700">
                     <strong className="text-slate-900">Why this matters:</strong>{" "}
                     {alt.whyThisMatters}

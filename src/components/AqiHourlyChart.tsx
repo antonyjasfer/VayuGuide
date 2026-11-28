@@ -27,9 +27,7 @@ export function AqiHourlyChart({ hourly, windows }: AqiHourlyChartProps) {
 
   const coords = hourly.map((point, index) => {
     const x =
-      hourly.length === 1
-        ? padLeft + plotW / 2
-        : padLeft + (index / (hourly.length - 1)) * plotW;
+      hourly.length === 1 ? padLeft + plotW / 2 : padLeft + (index / (hourly.length - 1)) * plotW;
     const y = padTop + plotH - (Math.min(yCeiling, point.cpcbAqi) / yCeiling) * plotH;
     return { x, y, point };
   });

@@ -142,7 +142,7 @@ export function generateFallbackAdvisoryPlan(
               "Tape a ₹900–₹1,200 HEPA/MERV-13 replacement filter to a standard table/box fan, and install ₹250 foam weather-stripping on bedroom door bottoms.",
             whyThisMatters:
               "Draft sealing cuts outdoor smog infiltration by ~30%, while a basic fan-filter rapidly scrubs trapped indoor particulates.",
-        };
+          };
 
   const commuteAlternative =
     profile.commuteMode === "car" || profile.commuteMode === "auto_cab"
@@ -153,7 +153,8 @@ export function generateFallbackAdvisoryPlan(
           } commute with Metro/Bus and set car AC to Recirculate on remaining days.`,
           whyThisMatters:
             "Passenger cars emit ~170 g CO₂/km plus brake/exhaust PM2.5 at street breathing level; Metro shifts cut personal emissions and traffic congestion.",
-          estimatedImpactNote: "Cuts weekly commute CO₂ by 60–80% while lowering roadside exposure.",
+          estimatedImpactNote:
+            "Cuts weekly commute CO₂ by 60–80% while lowering roadside exposure.",
         }
       : profile.commuteMode === "two_wheeler"
         ? {
@@ -274,7 +275,13 @@ export function generateFallbackChatAnswer(
   const isHindi = profile.language === "hi";
   const maskAdvice = getMaskLabel(aqi.cpcbAqi, profile.sensitivity);
 
-  if (cleanQ.includes("kid") || cleanQ.includes("play") || cleanQ.includes("outside") || cleanQ.includes("run") || cleanQ.includes("walk")) {
+  if (
+    cleanQ.includes("kid") ||
+    cleanQ.includes("play") ||
+    cleanQ.includes("outside") ||
+    cleanQ.includes("run") ||
+    cleanQ.includes("walk")
+  ) {
     const safeToPlay = aqi.cpcbAqi <= 150;
     if (isHindi) {
       return `${aqi.city} में अभी CPCB AQI ${aqi.cpcbAqi} (${aqi.category}, PM2.5: ${aqi.pm25} µg/m³) है। ${
@@ -290,13 +297,28 @@ export function generateFallbackChatAnswer(
     }`;
   }
 
-  if (cleanQ.includes("indoor") || cleanQ.includes("hack") || cleanQ.includes("purifier") || cleanQ.includes("1,000") || cleanQ.includes("1000") || cleanQ.includes("window") || cleanQ.includes("ventilat")) {
+  if (
+    cleanQ.includes("indoor") ||
+    cleanQ.includes("hack") ||
+    cleanQ.includes("purifier") ||
+    cleanQ.includes("1,000") ||
+    cleanQ.includes("1000") ||
+    cleanQ.includes("window") ||
+    cleanQ.includes("ventilat")
+  ) {
     return `For ${aqi.city} (live AQI ${aqi.cpcbAqi}, PM2.5 ${aqi.pm25} µg/m³): (1) Ventilate only during ${aqi.safeVentilationWindow} (${
       aqi.crossVentilationAdvised ? "20-min cross-breeze" : "brief 10-min CO₂ purge only"
     }) and keep windows sealed during ${aqi.peakSmogWindow}. (2) Under ₹1,000: seal bottom door gaps with ₹250 foam tape, wet-mop floors instead of dry sweeping, avoid agarbatti/mosquito coils, and always run your kitchen exhaust while cooking.`;
   }
 
-  if (cleanQ.includes("commute") || cleanQ.includes("travel") || cleanQ.includes("car") || cleanQ.includes("metro") || cleanQ.includes("bike") || cleanQ.includes("swap")) {
+  if (
+    cleanQ.includes("commute") ||
+    cleanQ.includes("travel") ||
+    cleanQ.includes("car") ||
+    cleanQ.includes("metro") ||
+    cleanQ.includes("bike") ||
+    cleanQ.includes("swap")
+  ) {
     return `For your ${profile.dailyDistanceKm} km ${profile.commuteMode.replace("_", "/")} commute in ${aqi.city} (AQI ${aqi.cpcbAqi}): ${
       profile.commuteMode === "car" || profile.commuteMode === "auto_cab"
         ? "Shifting 3 days/week to Metro or Electric Bus cuts weekly commute CO₂ by ~60–80% and lowers tailpipe PM2.5. On driving days, keep cabin AC on Recirculate."

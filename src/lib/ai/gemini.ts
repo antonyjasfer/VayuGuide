@@ -218,9 +218,7 @@ export async function generateRecommendations(
 
     return {
       engine: "gemini",
-      engineBadge: env.aiBaseUrl
-        ? `Live AQI + ${env.geminiModel}`
-        : "Live AQI + Gemini 2.5 Flash",
+      engineBadge: env.aiBaseUrl ? `Live AQI + ${env.geminiModel}` : "Live AQI + Gemini 2.5 Flash",
       plan: validated.data,
     };
   } catch {
@@ -322,9 +320,7 @@ export async function generateChatReply(
 
     return {
       engine: "gemini",
-      engineBadge: env.aiBaseUrl
-        ? `Live AQI + ${env.geminiModel}`
-        : "Live AQI + Gemini 2.5 Flash",
+      engineBadge: env.aiBaseUrl ? `Live AQI + ${env.geminiModel}` : "Live AQI + Gemini 2.5 Flash",
       answer: answerText,
     };
   } catch {
