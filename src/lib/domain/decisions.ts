@@ -128,6 +128,11 @@ function windowLabel(w: TimeWindow): string {
   return `${w.startLabel}–${w.endLabel}`;
 }
 
+/** Window label plus its average AQI when known (server-side contexts only carry hours). */
+function windowWithAqi(w: TimeWindow): string {
+  return w.avgAqi > 0 ? `${windowLabel(w)} (avg AQI ${w.avgAqi})` : windowLabel(w);
+}
+
 function maskFor(ctx: DecisionContext, isSensitive: boolean): MaskLevel {
   if (ctx.cpcbAqi > AQI_BAND.POOR_MAX) return "n99";
   if (ctx.cpcbAqi > MASK_N95_GENERAL_AQI) return "n95";
@@ -193,7 +198,7 @@ export function evaluateDecisions(ctx: DecisionContext): DecisionResult {
       title: "Peak-smog hour right now",
       detail:
         "Current hour is inside today's forecast peak-smog window, so advice is one level stricter.",
-      evidence: `${hourText} within peak ${windowLabel(ctx.peakWindow)} (avg AQI ${ctx.peakWindow.avgAqi})`,
+      evidence: `${hourText} within peak ${windowWithAqi(ctx.peakWindow)}`,
     });
   } else if (
     isHourWithin(ctx.currentHourIst, ctx.safestWindow.startHourIst, ctx.safestWindow.endHourIst)
@@ -207,7 +212,7 @@ export function evaluateDecisions(ctx: DecisionContext): DecisionResult {
         title: "Cleanest hour of the day",
         detail:
           "Current hour is inside today's safest outdoor window, so advice relaxes one level.",
-        evidence: `${hourText} within safest ${windowLabel(ctx.safestWindow)} (avg AQI ${ctx.safestWindow.avgAqi})`,
+        evidence: `${hourText} within safest ${windowWithAqi(ctx.safestWindow)}`,
       });
     }
   }
@@ -261,7 +266,7 @@ export function evaluateDecisions(ctx: DecisionContext): DecisionResult {
     detail: ventilateNow
       ? "Outdoor PM2.5 is at today's low: cross-ventilate for 20–30 minutes."
       : `Ventilate briefly during ${windowLabel(ctx.ventilationWindow)}${ctx.crossVentilationAdvised ? "" : " (10-minute purge only — PM2.5 stays high)"}.`,
-    evidence: `${hourText}; clean window ${windowLabel(ctx.ventilationWindow)} avg PM2.5 ${ctx.ventilationWindow.avgPm25} µg/m³`,
+    evidence: `${hourText}; clean window ${windowLabel(ctx.ventilationWindow)}${ctx.ventilationWindow.avgPm25 > 0 ? ` avg PM2.5 ${ctx.ventilationWindow.avgPm25} µg/m³` : ""}`,
   });
 
   return {

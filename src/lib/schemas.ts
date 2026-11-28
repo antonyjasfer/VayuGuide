@@ -69,6 +69,9 @@ export const aqiContextSchema = z.object({
   peakSmogWindow: z.string().trim().min(1).max(60),
   crossVentilationAdvised: z.boolean(),
   fetchedAtIst: z.string().trim().min(1).max(80),
+  /** Highest / lowest CPCB AQI over the next 6 forecast hours (drives the trend rule). */
+  nextHoursMaxAqi: z.number().min(0).max(500).optional(),
+  nextHoursMinAqi: z.number().min(0).max(500).optional(),
 });
 
 export const recommendationsRequestSchema = z.object({
@@ -110,8 +113,11 @@ export const advisoryPlanSchema = z.object({
   sustainableAlternatives: z.array(sustainableAlternativeSchema).min(2).max(4),
 });
 
+/** Which engine produced an answer: Gemini, decision rules (Gemini skipped), or fallback. */
+export const engineSchema = z.enum(["gemini", "rules", "fallback"]);
+
 export const recommendationsResponseSchema = z.object({
-  engine: z.enum(["gemini", "fallback"]),
+  engine: engineSchema,
   engineBadge: z.string().min(1).max(120),
   plan: advisoryPlanSchema,
 });
@@ -129,11 +135,12 @@ export const chatRequestSchema = z.object({
 });
 
 export const chatResponseSchema = z.object({
-  engine: z.enum(["gemini", "fallback"]),
+  engine: engineSchema,
   engineBadge: z.string().min(1).max(120),
   answer: z.string().min(1).max(2500),
 });
 
+export type Engine = z.infer<typeof engineSchema>;
 export type AqiContextInput = z.infer<typeof aqiContextSchema>;
 export type AdvisoryPlan = z.infer<typeof advisoryPlanSchema>;
 export type RecommendationsResponsePayload = z.infer<typeof recommendationsResponseSchema>;
