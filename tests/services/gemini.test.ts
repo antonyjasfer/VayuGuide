@@ -247,3 +247,23 @@ describe("toGeminiSchema", () => {
     });
   });
 });
+
+describe("answer shaping", () => {
+  beforeEach(() => {
+    vi.stubEnv("GEMINI_API_KEY", "test-key");
+    vi.stubEnv("AI_BASE_URL", "");
+  });
+
+  it("preserves the model's line breaks while still stripping control characters", async () => {
+    generateContent.mockResolvedValueOnce({
+      text: "1. Seal windows.\u0007\n2. Run the chimney.\n\n\n3. Wet-mop.",
+    });
+    const { answer } = await generateChatReply(
+      "Cooking fumes?",
+      [],
+      sampleAqiContext,
+      sampleProfile,
+    );
+    expect(answer).toBe("1. Seal windows.\n2. Run the chimney.\n\n3. Wet-mop.");
+  });
+});

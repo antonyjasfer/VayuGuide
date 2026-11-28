@@ -25,3 +25,23 @@ export function sanitizeUserText(input: string, maxLength: number = 500): string
 export function sanitizeForPrompt(input: string, maxLength: number): string {
   return sanitizeUserText(input.replace(ANGLE_BRACKETS, " "), maxLength);
 }
+
+const HORIZONTAL_WHITESPACE_RUN = /[^\S\n]+/g;
+const EXCESS_BLANK_LINES = /\n{3,}/g;
+
+/**
+ * Sanitises multi-line model output for display: strips control characters (keeping `\n`),
+ * collapses runs of spaces and more than one blank line, trims and truncates.
+ * @param input Untrusted model text.
+ * @param maxLength Maximum length kept.
+ */
+export function sanitizeMultilineText(input: string, maxLength: number): string {
+  return input
+    .replace(/\r\n?/g, "\n")
+    .replace(CONTROL_CHARS, "")
+    .replace(HORIZONTAL_WHITESPACE_RUN, " ")
+    .replace(/ *\n */g, "\n")
+    .replace(EXCESS_BLANK_LINES, "\n\n")
+    .trim()
+    .slice(0, Math.max(1, maxLength));
+}
