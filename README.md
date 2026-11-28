@@ -74,7 +74,7 @@ validated request before prompting Gemini, so a client can never inject its own 
 src/
   app/                 Thin route handlers (validate → rate-limit → call service → respond)
     api/aqi | geocode | recommendations | chat | health
-  middleware.ts        Per-request nonce CSP
+  proxy.ts             Per-request nonce CSP (Next 16 proxy)
   components/          Client UI (DecisionPanel, AqiOverview, AdvisoryTabs, AiChatPanel, …)
   hooks/               useLiveAqi, useAdvisoryPlan (abortable, response-validated)
   lib/

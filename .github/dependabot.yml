@@ -6,6 +6,13 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      # Packages that must move in lock-step: updating one alone breaks `npm ci` (ERESOLVE).
+      vitest:
+        patterns: ["vitest", "@vitest/*", "vitest-axe"]
+      nextjs:
+        patterns: ["next", "eslint-config-next", "@next/*"]
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
       minor-and-patch:
         update-types: [minor, patch]
   - package-ecosystem: github-actions

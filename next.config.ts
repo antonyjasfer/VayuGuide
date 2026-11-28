@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 /**
  * Hardening headers for every response. The page CSP is nonce-based and is set per request
- * in src/middleware.ts; API routes get a no-content CSP below.
+ * in src/proxy.ts; API routes get a no-content CSP below.
  */
 const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },

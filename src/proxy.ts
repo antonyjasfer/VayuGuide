@@ -35,7 +35,7 @@ export function buildContentSecurityPolicy(nonce: string, isDev: boolean): strin
  * renderer via the `x-nonce` request header, which Next.js applies to its own scripts.
  * @param request Incoming page request.
  */
-export function middleware(request: NextRequest): NextResponse {
+export function proxy(request: NextRequest): NextResponse {
   const nonce = createNonce();
   const csp = buildContentSecurityPolicy(nonce, process.env.NODE_ENV === "development");
 

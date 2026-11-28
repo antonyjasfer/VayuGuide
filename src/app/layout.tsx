@@ -31,7 +31,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   // Reading request headers opts every page into per-request rendering, which is what lets
-  // Next.js stamp the middleware's CSP nonce onto its scripts (static HTML could not carry it).
+  // Next.js stamp the proxy's CSP nonce onto its scripts (static HTML could not carry it).
   await headers();
   return (
     <html lang="en" className={inter.variable}>

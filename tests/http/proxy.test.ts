@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
-import { buildContentSecurityPolicy, config, middleware } from "@/middleware";
+import { buildContentSecurityPolicy, config, proxy } from "@/proxy";
 
-describe("CSP middleware", () => {
+describe("CSP proxy (Next 16 request interception)", () => {
   it("issues a fresh nonce per request and forwards it to the renderer", () => {
-    const first = middleware(new NextRequest("https://vayu.example/"));
-    const second = middleware(new NextRequest("https://vayu.example/"));
+    const first = proxy(new NextRequest("https://vayu.example/"));
+    const second = proxy(new NextRequest("https://vayu.example/"));
     const csp = first.headers.get("Content-Security-Policy") ?? "";
     const nonce = /'nonce-([A-Za-z0-9+/=]+)'/.exec(csp)?.[1];
     expect(nonce).toBeTruthy();
