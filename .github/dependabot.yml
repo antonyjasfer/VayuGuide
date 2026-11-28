@@ -4,7 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    # 0 = no version-update PRs: this repo must keep a single branch (main). Updates are applied
+    # manually on main; groups below document which packages must move together.
+    open-pull-requests-limit: 0
     groups:
       # Packages that must move in lock-step: updating one alone breaks `npm ci` (ERESOLVE).
       vitest:
@@ -19,7 +21,9 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    open-pull-requests-limit: 0
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: monthly
+    open-pull-requests-limit: 0
