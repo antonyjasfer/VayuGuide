@@ -1,115 +1,143 @@
-# VayuGuide — Urban Air Quality & Winter Smog Assistant
+# VayuGuide — Urban Air Quality & Winter Smog Assistant for Indian Cities
 
-> **Prompt Wars Virtual (Challenge 6: Urban Air Quality Assistant)**  
-> **Chosen Vertical:** Multi-Persona Household & Community Urban Air Quality Advisor for Indian Cities
+[![CI](https://github.com/antonyjasfer/VayuGuide/actions/workflows/ci.yml/badge.svg)](https://github.com/antonyjasfer/VayuGuide/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-VayuGuide helps Indian families, commuters, senior citizens, students, and residential welfare associations (RWAs) navigate severe winter smog and urban air pollution. It combines **real-time India-wide air quality telemetry**, the **official Indian CPCB National AQI (NAQI) formula**, **deterministic health/emission impact math**, and **grounded Gemini 2.5 Flash recommendations** (with an automatic deterministic fallback engine).
+**Live demo:** _add the Vercel production URL here_ · Prompt Wars Virtual Challenge 6 entry
 
----
-
-## 1. Problem Statement Alignment
-
-| Core Requirement                                                   | Implementation in VayuGuide                                                                                                                                                                                                                                                                  |
-| :----------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Real-Time India-Wide AQI (Never Mocked / Never Invented by AI)** | `/api/geocode` & `/api/aqi` fetch live telemetry from keyless Open-Meteo APIs (`countryCode=IN` + browser GPS), compute official Indian CPCB NAQI (0–500) in `src/lib/aqi/cpcb.ts`, and display source + exact IST (`Asia/Kolkata`) timestamp.                                               |
-| **Low-Emission Daily Routine (Morning / Afternoon / Evening)**     | Analyzes the live 24-hour PM2.5/AQI curve to pinpoint the **safest outdoor window** and **peak smog avoidance window**, advising commute swaps, trip-chaining, and N95/N99 mask thresholds.                                                                                                  |
-| **Indoor Air Quality (IAQ) Hacks & Ventilation Advisor**           | Identifies exact **Safe Ventilation Windows** vs. **Keep-Sealed Windows**, paired with budget-tiered Indian home actions (HEPA CADR runtime, DIY Corsi-Rosenthal fan filter, wet-mopping vs. dry sweeping, kitchen chimney during tadka, door draft sealing, and zero indoor incense/coils). |
-| **Sustainable Alternatives & Quantified Direct Impact**            | Deterministic math engine (`src/lib/impact/calculator.ts`) computes daily inhaled PM2.5 reduction (`µg/day` and `%`) plus weekly CO₂ (`kg/wk`) and tailpipe PM2.5 (`g/wk`) avoided, with a collapsible _"How we calculate impact"_ panel.                                                    |
-| **Grounded GenAI + Resilient Fallback**                            | Server-side `@google/genai` (`gemini-2.5-flash`) with strict Zod schema validation, plus automatic deterministic fallback (`src/lib/ai/fallback.ts`) clearly badged as `Live AQI + Rule-Based Engine (Fallback)` when `GEMINI_API_KEY` is absent or rate-limited.                            |
+VayuGuide turns live air-quality data into a decision for one specific household: _should
+**this** family, commuter, senior, student or outdoor worker go out **right now**, what mask do
+they need, when should they open the windows, and what can they change this week?_ Every
+answer shows the rule and the live number behind it.
 
 ---
 
-## 2. System Architecture
+## 1. Chosen vertical & problem
+
+**Vertical:** urban health / environment for Indian cities in winter-smog season.
+
+Indian AQI apps show a number and a colour. People still have to work out what it means for
+a child with asthma at 5 PM or a delivery rider on a 60 km shift. VayuGuide:
+
+- converts Open-Meteo pollutant readings into the official **Indian CPCB NAQI** (not US AQI);
+- runs an explicit **decision engine** over persona × sensitivity × live AQI × current IST
+  hour × the 6-hour forecast trend;
+- produces a Morning/Afternoon/Evening routine, budget-tiered indoor-air hacks and commute
+  swaps (Gemini, grounded in the decision engine, or the deterministic rule engine);
+- quantifies the daily inhaled-PM2.5 reduction and weekly CO₂ savings with visible maths;
+- answers follow-up questions in a grounded chat (English or Hindi/Hinglish).
+
+## 2. Approach & decision logic
 
 ```mermaid
-flowchart TD
-    UI["Next.js 15 Client Workspace (WCAG 2.1 AA)"] -->|"Debounced 300ms Search"| Geo["GET /api/geocode"]
-    UI -->|"City Coordinates / GPS"| AQI["GET /api/aqi"]
-    UI -->|"Live AQI + Persona Profile"| Rec["POST /api/recommendations"]
-    UI -->|"Grounded Q&A + Live Context"| Chat["POST /api/chat"]
-
-    Geo -->|"24h TTL Cache + HTTPS Allowlist"| OMGeo["Open-Meteo Geocoding API (IN)"]
-    AQI -->|"10m TTL Cache + HTTPS Allowlist"| OMAqi["Open-Meteo Air Quality API"]
-    AQI -->|"Pure TS Sub-Index Formula"| CPCB["CPCB NAQI & Window Analyzer"]
-
-    Rec -->|"Rate Limit + 15m TTL Cache"| AIOrFallback{"GEMINI_API_KEY Available?"}
-    Chat -->|"Rate Limit + Sanitized Input"| AIOrFallback
-    AIOrFallback -->|"Yes"| Gemini["@google/genai (gemini-2.5-flash)"]
-    AIOrFallback -->|"No / Timeout / Error"| Fallback["Deterministic Rule-Based Engine"]
-
-    UI -->|"Pure TS Deterministic Math"| Impact["Direct Health & Emission Calculator"]
+flowchart LR
+  U[Persona, sensitivity,<br/>commute, purifier, language] --> D
+  OM[Open-Meteo hourly pollutants] --> N[CPCB NAQI + 24 h windows]
+  N --> D{Decision engine<br/>8 explicit rules}
+  T[Current IST hour] --> D
+  D -->|verdict + fired rules| UI[Right-now panel:<br/>why this recommendation]
+  D -->|binding grounding| G{AQI ≤ 50 or simple question?}
+  G -->|yes| R[Rule answer, Gemini skipped]
+  G -->|no| GM[Gemini 2.5 Flash<br/>schema-constrained JSON]
+  GM -->|invalid / timeout / leak| FB[Deterministic fallback]
+  GM --> P[Plan + chat]
+  R --> P
+  FB --> P
 ```
 
----
+| Rule id           | Fires when                                                        | Effect                                                                                      |
+| ----------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `base-aqi`        | always                                                            | Verdict from CPCB band: ≤100 go, ≤200 caution, ≤300 limit, >300 avoid                       |
+| `sensitive-group` | senior/family persona or asthma/elderly-child sensitivity         | Thresholds shift one band stricter (≤50/≤100/≤200)                                          |
+| `exertion`        | student/athlete and AQI > 100                                     | One level stricter (6–10× breathing volume)                                                 |
+| `time-of-day`     | current IST hour is inside today's peak-smog / safest window      | One level stricter / one level lighter (never “go” above AQI 100)                           |
+| `outdoor-worker`  | outdoor-worker persona and AQI > 100                              | “Avoid” becomes “limit” plus hourly breaks and N95/N99, because the shift cannot be skipped |
+| `forecast-trend`  | next-6 h AQI rises / falls by ≥ 20                                | “Finish outdoor tasks now” / “postpone to the safest window”                                |
+| `mask-level`      | always                                                            | none → surgical → N95 → N99 by AQI and sensitivity                                          |
+| `ventilation-now` | current hour inside the cleanest 2-hour slot and PM2.5 < 90 µg/m³ | “Open windows now”, otherwise when to purge                                                 |
 
-## 3. Live Data Sources & CPCB NAQI Formula
+The browser evaluates these rules for the panel. The server **re-derives** them from the
+validated request before prompting Gemini, so a client can never inject its own conclusions.
 
-- **Geocoding:** `https://geocoding-api.open-meteo.com/v1/search` (`countryCode=IN`) plus browser `navigator.geolocation`.
-- **Air Quality & 24h Forecast:** `https://air-quality-api.open-meteo.com/v1/air-quality` fetching `pm2_5`, `pm10`, `nitrogen_dioxide`, `sulphur_dioxide`, `carbon_monoxide`, `ozone`, `us_aqi`, and `european_aqi`.
-- **Indian CPCB NAQI (`src/lib/aqi/cpcb.ts`):**
-  - Converts Open-Meteo `carbon_monoxide` from `µg/m³` to `mg/m³` (`value / 1000`).
-  - Computes linear sub-indices across official CPCB breakpoints for all 6 criteria pollutants (`Good`: 0–50, `Satisfactory`: 51–100, `Moderate`: 101–200, `Poor`: 201–300, `Very Poor`: 301–400, `Severe`: 401–500).
-  - Selects `max(subIndices)` as the CPCB NAQI and identifies the dominant pollutant.
+### Who decides what
 
----
+| Responsibility                               | Handled by                                                    | Why                                                                   |
+| -------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------- |
+| NAQI sub-indices, category, forecast windows | `src/lib/domain/naqi.ts`, `windows.ts`                        | Exact CPCB breakpoints; no model can alter the numbers                |
+| Verdict, mask, ventilation, trend            | `src/lib/domain/decisions.ts`                                 | Deterministic, testable, explained rule by rule                       |
+| Inhaled-PM2.5 & CO₂ impact                   | `src/lib/domain/impact.ts`                                    | Reproducible equations; assumptions shown in the UI                   |
+| Routine, hacks, swaps, free-form Q&A         | `src/lib/services/gemini.ts` (+ `domain/advisor.ts` fallback) | Natural, culturally specific guidance, constrained by the rules above |
 
-## 4. Prompt Engineering Flow: GenAI vs. Deterministic Logic
+## 3. How it works
 
-| Responsibility                                         | Handled By                                                                                 | Why                                                                                                                                                          |
-| :----------------------------------------------------- | :----------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **AQI, Pollutant Sub-Indices & Time Windows**          | Deterministic TypeScript (`cpcb.ts`)                                                       | Eliminates hallucinated AQI numbers and guarantees exact CPCB breakpoints.                                                                                   |
-| **Daily PM2.5 Inhalation & CO₂/Tailpipe Math**         | Deterministic TypeScript (`calculator.ts`)                                                 | Transparent, reproducible equations with auditable assumptions.                                                                                              |
-| **Structured Routine, IAQ Hacks & Conversational Q&A** | Server-side `gemini-2.5-flash` (with Zod validation) + Rule-Based Fallback (`fallback.ts`) | Synthesizes nuanced Indian household/commute guidance grounded strictly in live telemetry JSON, with zero-crash fallback if API quota or key is unavailable. |
+```
+src/
+  app/                 Thin route handlers (validate → rate-limit → call service → respond)
+    api/aqi | geocode | recommendations | chat | health
+  middleware.ts        Per-request nonce CSP
+  components/          Client UI (DecisionPanel, AqiOverview, AdvisoryTabs, AiChatPanel, …)
+  hooks/               useLiveAqi, useAdvisoryPlan (abortable, response-validated)
+  lib/
+    constants.ts       Every threshold, TTL, limit and timeout in one place
+    domain/            Pure logic: naqi, windows, time, decisions, impact, advisor
+    services/          http (allowlist/timeout/dedupe), openMeteo, gemini, prompts, grounding, advisory
+    http/              Body-size-limited JSON, rate-limit / error helpers
+    client/            Typed fetch wrapper + zod/mini response schemas
+```
 
----
+**Presets (1 click):** Delhi family with young kids · Mumbai car commuter · Kolkata senior
+with asthma · Bengaluru student runner · Hyderabad two-wheeler delivery rider (outdoor worker).
 
-## 5. Sample Evaluator Inputs (1-Click Presets)
+## 4. Assumptions
 
-The top bar includes 4 ready-to-test evaluator presets:
+- Open-Meteo modelled concentrations stand in for station readings; CO is converted µg/m³ → mg/m³ for CPCB.
+- Breathing volume 16 m³/day (18 for students and outdoor workers); 2 h outdoors (1 h WFH, 2.5 h students, 8 h outdoor workers); ×1.15 weighting for sensitive groups.
+- Indoor/outdoor infiltration: 0.68 / 0.54 / 0.38 baseline (none / DIY / HEPA) → 0.44 / 0.32 / 0.20 after sealing, wet-mopping and filtration.
+- Mask filtration: 90 % above AQI 300, 85 % above 150, 50 % above 100.
+- Fleet emission factors (g CO₂/km): car 170, auto/cab 115, two-wheeler 55, Metro/bus 28.
+- Service area is India (requests outside lat 6–38 °N, lon 68–98 °E are rejected).
+- Guidance supports healthy routines and does not replace medical care.
 
-1. **Delhi Winter Smog — Family with 2 Young Kids** (`New Delhi, Delhi` · `Car 14 km` · `HEPA Purifier` · `Elderly/Child sensitivity`)
-2. **Mumbai — Daily Office Commuter (18 km Petrol Car)** (`Mumbai, Maharashtra` · `Car 18 km` · `No Purifier`)
-3. **Kolkata — Senior Citizen with Asthma Sensitivity** (`Kolkata, West Bengal` · `WFH 2 km` · `DIY/Exhaust` · `Asthma/Allergy`)
-4. **Bengaluru — College Student & Evening Runner** (`Bengaluru, Karnataka` · `Two-Wheeler 10 km` · `No Purifier`)
+## 5. Quality summary (measured, not claimed)
 
----
+| Area              | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Testing**       | 270 Vitest tests in 33 files (unit, route integration with mocked network, component + vitest-axe). Coverage over all of `src`: **98.5 % statements, 93.59 % branches, 97.54 % functions, 98.5 % lines**; the run fails below 90 % on any metric.                                                                                                                                                                                                                         |
+| **Security**      | Nonce CSP with `strict-dynamic` (no `unsafe-eval` in production), HSTS, COOP/CORP, `frame-ancestors 'none'`; Zod on every input and every API response; 16 KB body cap; same-origin POSTs; per-IP rate limits on every data route keyed on unspoofable headers; SSRF allowlist with timeouts and no redirects; prompt-injection delimiters, canary and schema validation; `npm audit --omit=dev`: 0 vulnerabilities. See [SECURITY.md](SECURITY.md).                      |
+| **Accessibility** | WCAG 2.2 AA: axe clean in jsdom for loading, error, results and chat states, **and** in real Chromium in light and dark colour schemes (including contrast); no horizontal scroll at 320 px or at 200 % zoom; visible focus ring on every tab stop; skip link, landmarks, ARIA tabs pattern, `role="log"` chat, status announcements, chart data-table alternative; AQI status always icon + text + number; `prefers-reduced-motion` and `prefers-color-scheme` honoured. |
+| **Efficiency**    | 10-min AQI / 24-h geocode / 15-min plan caches, in-flight request dedupe, CDN `Cache-Control` on GETs; Gemini skipped when rules suffice; `thinkingBudget: 0`, bounded `maxOutputTokens`, structured output; 129 kB first-load JS; standalone server output.                                                                                                                                                                                                              |
+| **Code quality**  | TypeScript `strict` + `noUncheckedIndexedAccess` + `exactOptionalPropertyTypes`; no `any`, non-null `!` or ts-ignore (lint-enforced); TSDoc on every export; ESLint `--max-warnings 0`; Prettier check in CI.                                                                                                                                                                                                                                                             |
 
-## 6. Impact Calculation Assumptions
-
-- **Breathing Volume:** `16 m³/day` standard household (`18 m³/day` for active outdoor student/runner), weighted `1.15x` for respiratory sensitivity (`Asthma/Allergy` or `Elderly/Young Child`).
-- **Indoor Infiltration Factors:** Baseline `0.68` (no purifier), `0.54` (DIY/exhaust), `0.38` (HEPA); optimized `0.44` / `0.32` / `0.20` with closed-peak sealing and wet-mopping.
-- **Mask Filtration:** `90%` when CPCB AQI > 300 (N95/N99), `85%` when AQI > 150 (N95), `50%` when AQI > 100.
-- **India Urban Fleet Emission Factors:** Car `170 g CO₂/km` (`0.045 g PM2.5/km`), Auto/Cab `115 g CO₂/km` (`0.030 g PM2.5/km`), Two-Wheeler `55 g CO₂/km` (`0.025 g PM2.5/km`), Metro/Bus `28 g CO₂/km` (`0.006 g PM2.5/km`).
-
----
-
-## 7. Security, Efficiency & Accessibility Highlights
-
-- **Security:** Server-only `GEMINI_API_KEY` (`src/lib/env.ts`), Zod validation on every API route, sliding-window rate limiting (`429` + `Retry-After`) on `/api/recommendations` and `/api/chat`, strict HTTPS Open-Meteo allowlist (`assertSafeUpstreamUrl`), `AbortSignal.timeout(8000)`, control-character stripping (`sanitizeUserText`), zero `dangerouslySetInnerHTML`, and strict CSP/security headers in `next.config.ts`.
-- **Efficiency:** Bounded in-memory `TTLCache` (24h geocode, 10m AQI, 15m recommendations) with `X-Cache: HIT | MISS` headers, 300ms debounced city search with `AbortController`, and lightweight inline SVG charting.
-- **Accessibility (WCAG 2.1 AA):** Skip-to-content link, single `<h1>`, semantic landmarks (`header`, `nav`, `main`, `section`, `footer`), explicit `<label htmlFor>`, `aria-live="polite"` regions, `role="alert"` error banners, `prefers-reduced-motion` support, color-blind safe AQI badges (color + icon + numeric AQI + category label), and `vitest-axe` zero-violation verification.
-
----
-
-## 8. Local Setup & Deployment
-
-### Local Development
+## 6. Setup
 
 ```bash
-cp .env.example .env.local
-# Optional: set GEMINI_API_KEY in .env.local (leave blank to test fallback mode)
-npm install
-npm run dev
+npm ci
+cp .env.example .env.local   # optional: add GEMINI_API_KEY; without it the rule engine answers
+npm run dev                  # http://localhost:3000
+npm run check                # typecheck → lint → format → tests + coverage gate → build
 ```
 
-### Verification Suite
+| Variable             | Required | Purpose                                                                |
+| -------------------- | -------- | ---------------------------------------------------------------------- |
+| `GEMINI_API_KEY`     | no       | Enables Gemini 2.5 Flash (server-side only)                            |
+| `GEMINI_MODEL`       | no       | Model override (default `gemini-2.5-flash`)                            |
+| `AI_BASE_URL`        | no       | HTTPS OpenAI-compatible gateway instead of the Google SDK              |
+| `TRUSTED_PROXY_HOPS` | no       | Proxies appending to X-Forwarded-For (default 1; Vercel auto-detected) |
+
+## 7. Deploy
+
+**Vercel:** import the repository, add `GEMINI_API_KEY` as an environment variable, deploy.
+
+**Google Cloud Run:** the multi-stage [`Dockerfile`](Dockerfile) builds the standalone server and
+runs it as a non-root user on port 8080.
 
 ```bash
-npm run check           # Runs typecheck, lint, test, and production build
-npm run test:coverage   # Runs Vitest with V8 coverage report
+gcloud builds submit --config cloudbuild.yaml
 ```
 
-### Deploy to Vercel or Google Cloud Run
+[`cloudbuild.yaml`](cloudbuild.yaml) builds, pushes to Artifact Registry and deploys to Cloud Run
+with `GEMINI_API_KEY` taken from Secret Manager.
 
-1. **Vercel:** Import the GitHub repository (`main` branch), add `GEMINI_API_KEY` in **Project Settings → Environment Variables**, and deploy.
-2. **Google Cloud Run:** Build with Next.js (`npm run build && npm run start` on `PORT=8080`) and configure `GEMINI_API_KEY` as a secret/environment variable in Cloud Run.
+## License
+
+[MIT](LICENSE)
