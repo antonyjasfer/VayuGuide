@@ -38,10 +38,15 @@ export const CACHE = {
   GEOCODE_MAX_ENTRIES: 250,
   ADVISORY_TTL_MS: 15 * 60 * 1000,
   ADVISORY_MAX_ENTRIES: 200,
-  /** AQI is bucketed to this width when building advisory cache keys. */
-  ADVISORY_AQI_BUCKET: 10,
   /** Coordinates are rounded to this many decimals for AQI cache keys (~1.1 km). */
   COORD_KEY_DECIMALS: 2,
+} as const;
+
+/** Client-side debounce delays. */
+export const TIMING = {
+  /** Wait for a pause in profile edits before requesting a new plan (one Gemini call, not one per keystroke). */
+  ADVISORY_DEBOUNCE_MS: 400,
+  SEARCH_DEBOUNCE_MS: 300,
 } as const;
 
 /** Per-IP sliding-window rate limits (requests per window). */

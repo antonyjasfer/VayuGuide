@@ -1,18 +1,10 @@
 import type { AdvisoryPlan, AqiContextInput } from "@/lib/schemas";
 import type { UserProfile } from "@/lib/domain/types";
 import { sanitizeUserText } from "@/lib/security/sanitize";
+import { isSensitiveHousehold, MASK_COPY, maskLevelFor } from "./decisions";
 
-function getMaskLabel(aqi: number, sensitivity: UserProfile["sensitivity"]): string {
-  if (aqi > 300) {
-    return "Fit-tested N95/N99 respirator mandatory for any outdoor step";
-  }
-  if (aqi > 200) {
-    return "Certified N95 mask required outdoors (AQI > 200 threshold)";
-  }
-  if (aqi > 100 || sensitivity !== "none") {
-    return "N95 mask recommended on busy roads and for sensitive groups";
-  }
-  return "No mask needed; carry a surgical/N95 mask only near heavy traffic";
+function getMaskLabel(aqi: number, profile: UserProfile): string {
+  return MASK_COPY[maskLevelFor(aqi, isSensitiveHousehold(profile.persona, profile.sensitivity))];
 }
 
 function getPersonaMorningGuidance(
@@ -95,7 +87,7 @@ export function generateFallbackAdvisoryPlan(
 ): AdvisoryPlan {
   const isHindi = profile.language === "hi";
   const highSmog = aqi.cpcbAqi > 200;
-  const maskAdvice = getMaskLabel(aqi.cpcbAqi, profile.sensitivity);
+  const maskAdvice = getMaskLabel(aqi.cpcbAqi, profile);
   const morning = getPersonaMorningGuidance(profile, aqi, isHindi);
 
   const headline = isHindi
@@ -284,7 +276,7 @@ export function generateFallbackChatAnswer(
 ): string {
   const cleanQ = sanitizeUserText(question, 400).toLowerCase();
   const isHindi = profile.language === "hi";
-  const maskAdvice = getMaskLabel(aqi.cpcbAqi, profile.sensitivity);
+  const maskAdvice = getMaskLabel(aqi.cpcbAqi, profile);
 
   if (
     cleanQ.includes("kid") ||

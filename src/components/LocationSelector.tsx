@@ -6,9 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { LocateFixed, MapPin, Search, Sparkles } from "lucide-react";
 import type { EvaluatorPreset, GeocodeLocation } from "@/lib/domain/types";
 import { EVALUATOR_PRESETS } from "@/lib/presets";
-import { INPUT_LIMITS } from "@/lib/constants";
-
-const SEARCH_DEBOUNCE_MS = 300;
+import { INPUT_LIMITS, TIMING } from "@/lib/constants";
 
 interface LocationSelectorProps {
   activeLocation: GeocodeLocation;
@@ -68,7 +66,7 @@ export function LocationSelector({
           : result.error,
       );
       setIsSearching(false);
-    }, SEARCH_DEBOUNCE_MS);
+    }, TIMING.SEARCH_DEBOUNCE_MS);
 
     return () => {
       window.clearTimeout(timer);
@@ -192,7 +190,7 @@ export function LocationSelector({
                       onClick={() => {
                         setQuery("");
                         setResults([]);
-                        setSearchMessage(`Selected ${loc.displayName}.`);
+                        setSearchMessage(null);
                         onSelectLocation(loc);
                         // The chosen button unmounts; keep keyboard users in a sensible place.
                         searchInputRef.current?.focus();
@@ -213,20 +211,20 @@ export function LocationSelector({
 
         <button
           type="button"
-          onClick={handleUseMyLocation}
-          disabled={isLoadingAqi}
-          className="inline-flex h-[42px] shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-900 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          onClick={() => {
+            if (!isLoadingAqi) handleUseMyLocation();
+          }}
+          aria-disabled={isLoadingAqi}
+          className="inline-flex h-[42px] shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-900 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
         >
           <LocateFixed className="h-4 w-4 text-slate-700" aria-hidden="true" />
           Use GPS Location
         </button>
       </div>
 
-      {geoStatus ? (
-        <p role="status" aria-live="polite" className="mt-2 text-xs font-medium text-slate-700">
-          {geoStatus}
-        </p>
-      ) : null}
+      <p role="status" className="mt-2 min-h-4 text-xs font-medium text-slate-700">
+        {geoStatus ?? ""}
+      </p>
     </section>
   );
 }

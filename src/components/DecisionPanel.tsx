@@ -21,6 +21,8 @@ import {
 
 interface DecisionPanelProps {
   decision: DecisionResult | null;
+  /** False when the live feed had no readings; a verdict would then be misleading. */
+  dataAvailable?: boolean;
 }
 
 const VERDICT_STYLE: Readonly<Record<Verdict, { classes: string; icon: ReactNode }>> = {
@@ -61,7 +63,7 @@ const TREND_COPY: Readonly<Record<Trend, { text: string; icon: ReactNode }>> = {
  * "Right now" verdict from the decision engine plus a transparent list of every rule that
  * fired and the live data behind it. Status is always conveyed by icon + text, not colour.
  */
-export function DecisionPanel({ decision }: DecisionPanelProps) {
+export function DecisionPanel({ decision, dataAvailable = true }: DecisionPanelProps) {
   return (
     <section
       aria-labelledby="decision-heading"
@@ -74,7 +76,13 @@ export function DecisionPanel({ decision }: DecisionPanelProps) {
         </h2>
       </div>
 
-      {decision ? (
+      {!dataAvailable ? (
+        <p className="mt-2 text-sm font-medium text-slate-900">
+          Live readings are unavailable for this location right now, so VayuGuide will not guess a
+          verdict. Treat air quality as unknown, follow official CPCB/SAFAR advisories, and refresh
+          shortly.
+        </p>
+      ) : decision ? (
         <>
           <p className="mt-0.5 text-sm text-slate-700">{decision.headline}</p>
           <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-4">

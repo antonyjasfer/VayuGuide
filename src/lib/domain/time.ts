@@ -54,3 +54,13 @@ export function getIstHourInfo(isoString: string): { hourIst: number; hourLabelI
     hourLabelIst: hour12Formatter.format(parsed).toUpperCase(),
   };
 }
+
+/**
+ * Formats a 24-hour IST hour as a two-digit 12-hour label, e.g. 14 → "02 PM", 0 → "12 AM".
+ * @param hour Hour 0–23.
+ */
+export function formatHourLabel(hour: number): string {
+  const normalized = ((hour % HOURS_PER_DAY) + HOURS_PER_DAY) % HOURS_PER_DAY;
+  const twelve = normalized % 12 === 0 ? 12 : normalized % 12;
+  return `${String(twelve).padStart(2, "0")} ${normalized < 12 ? "AM" : "PM"}`;
+}

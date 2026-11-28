@@ -76,6 +76,13 @@ interface ModelRequest {
   readonly json: boolean;
 }
 
+/** Only a rejected request shape (HTTP 400 / INVALID_ARGUMENT) can be fixed by dropping the schema. */
+const SCHEMA_REJECTION = /\b400\b|INVALID_ARGUMENT|schema/i;
+
+function isSchemaRejection(error: unknown): boolean {
+  return error instanceof Error && SCHEMA_REJECTION.test(error.message);
+}
+
 function isTimeout(error: unknown): boolean {
   return error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
 }
@@ -149,8 +156,9 @@ async function callSdk(
 }
 
 /**
- * Sends one request to Gemini (official SDK) or the configured HTTPS gateway. If the SDK
- * rejects the structured-output schema, it retries once without it (zod still validates).
+ * Sends one request to Gemini (official SDK) or the configured HTTPS gateway. If the API
+ * rejects the structured-output schema (HTTP 400), it retries once without it; quota, auth
+ * and availability errors are not retried. Zod validates the output either way.
  */
 async function callModel(env: ServerEnv, apiKey: string, req: ModelRequest): Promise<string> {
   if (env.aiBaseUrl) {
@@ -159,7 +167,7 @@ async function callModel(env: ServerEnv, apiKey: string, req: ModelRequest): Pro
   try {
     return await callSdk(env, apiKey, req, true);
   } catch (error) {
-    if (!req.json || isTimeout(error)) throw error;
+    if (!req.json || isTimeout(error) || !isSchemaRejection(error)) throw error;
     return callSdk(env, apiKey, req, false);
   }
 }

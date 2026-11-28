@@ -85,7 +85,10 @@ describe("AdvisoryTabs", () => {
     const { container, rerender } = render(
       <AdvisoryTabs advisory={null} isLoading error={null} onRegenerate={vi.fn()} />,
     );
-    expect(screen.getByRole("button", { name: /Regenerate Plan/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Regenerate Plan/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(await axe(container)).toHaveNoViolations();
     rerender(
       <AdvisoryTabs

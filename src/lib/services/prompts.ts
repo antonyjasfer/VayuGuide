@@ -76,7 +76,7 @@ export function buildAdvisoryPrompt(
     "GROUNDING: use only numbers and time windows from <live_telemetry>; never invent AQI, PM2.5 or times.",
     "DECISIONS (binding — the routine must agree with them):",
     decisionSummary(decision),
-    "Be practical for India: Metro/Bus, wet-mopping not dry jhadu, kitchen chimney during tadka, no agarbatti/coils, N95/N99 above AQI 200; plants alone do not clean PM2.5.",
+    "Be practical for India: Metro/Bus, wet-mopping not dry jhadu, kitchen chimney during tadka, no agarbatti/coils, the mask grade exactly as given in DECISIONS; plants alone do not clean PM2.5.",
     "Every routine slot, hack and alternative needs a specific whyThisMatters.",
     languageRule(profile.language),
     SECURITY_RULES,

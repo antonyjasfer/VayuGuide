@@ -14,7 +14,10 @@ function label(window: TimeWindow): string {
  * @param aqi Live snapshot from /api/aqi.
  */
 export function toAqiContext(aqi: AqiSnapshot): AqiContextInput {
-  const lookahead = aqi.hourly.slice(0, FORECAST.TREND_LOOKAHEAD_HOURS).map((p) => p.cpcbAqi);
+  const lookahead = aqi.hourly
+    .slice(0, FORECAST.TREND_LOOKAHEAD_HOURS)
+    .filter((p) => p.dataAvailable !== false)
+    .map((p) => p.cpcbAqi);
   const range = lookahead.length > 0 ? lookahead : [aqi.cpcbAqi];
   const no2 = aqi.readings.nitrogen_dioxide;
   return {

@@ -49,9 +49,11 @@ export const AqiOverview = memo(function AqiOverview({
 
         <button
           type="button"
-          onClick={onRefresh}
-          disabled={isLoading}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          onClick={() => {
+            if (!isLoading) onRefresh();
+          }}
+          aria-disabled={isLoading}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
         >
           <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} aria-hidden="true" />
           {isLoading ? "Refreshing..." : "Refresh Live AQI"}
@@ -67,8 +69,13 @@ export const AqiOverview = memo(function AqiOverview({
         </div>
       ) : null}
 
-      <div aria-live="polite" className="mt-4">
-        {aqi && meta ? (
+      <div className="mt-4">
+        {aqi && aqi.dataAvailable === false ? (
+          <div className="rounded-lg border border-slate-300 bg-slate-50 p-6 text-center text-sm font-medium text-slate-900">
+            No live pollutant readings are available for {aqi.location.name} right now. Try
+            refreshing in a few minutes or pick a nearby city.
+          </div>
+        ) : aqi && meta ? (
           <>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 lg:col-span-2">

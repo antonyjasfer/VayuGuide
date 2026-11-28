@@ -133,12 +133,32 @@ function windowWithAqi(w: TimeWindow): string {
   return w.avgAqi > 0 ? `${windowLabel(w)} (avg AQI ${w.avgAqi})` : windowLabel(w);
 }
 
-function maskFor(ctx: DecisionContext, isSensitive: boolean): MaskLevel {
-  if (ctx.cpcbAqi > AQI_BAND.POOR_MAX) return "n99";
-  if (ctx.cpcbAqi > MASK_N95_GENERAL_AQI) return "n95";
-  if (ctx.cpcbAqi > AQI_BAND.SATISFACTORY_MAX) return isSensitive ? "n95" : "surgical";
-  if (ctx.cpcbAqi > AQI_BAND.GOOD_MAX && isSensitive) return "surgical";
+/**
+ * The single mask rule shared by the decision panel, the rule-based plan and the chat:
+ * N99 above AQI 300, N95 above 150 (or above 100 for sensitive households), surgical above
+ * 100 (or above 50 when sensitive), otherwise none.
+ * @param cpcbAqi Current CPCB AQI.
+ * @param isSensitive Whether the household counts as a sensitive group.
+ */
+export function maskLevelFor(cpcbAqi: number, isSensitive: boolean): MaskLevel {
+  if (cpcbAqi > AQI_BAND.POOR_MAX) return "n99";
+  if (cpcbAqi > MASK_N95_GENERAL_AQI) return "n95";
+  if (cpcbAqi > AQI_BAND.SATISFACTORY_MAX) return isSensitive ? "n95" : "surgical";
+  if (cpcbAqi > AQI_BAND.GOOD_MAX && isSensitive) return "surgical";
   return "none";
+}
+
+/**
+ * Children (family persona), seniors and anyone with asthma or elderly/child sensitivity
+ * are treated as a sensitive group.
+ * @param persona Household persona.
+ * @param sensitivity Declared respiratory sensitivity.
+ */
+export function isSensitiveHousehold(
+  persona: PersonaId,
+  sensitivity: RespiratorySensitivity,
+): boolean {
+  return SENSITIVE_PERSONAS.has(persona) || sensitivity !== "none";
 }
 
 function trendFor(ctx: DecisionContext): Trend {
@@ -157,7 +177,7 @@ function trendFor(ctx: DecisionContext): Trend {
 export function evaluateDecisions(ctx: DecisionContext): DecisionResult {
   const rules: FiredRule[] = [];
   const aqiText = `CPCB AQI ${ctx.cpcbAqi} (${ctx.category})`;
-  const isSensitive = SENSITIVE_PERSONAS.has(ctx.persona) || ctx.sensitivity !== "none";
+  const isSensitive = isSensitiveHousehold(ctx.persona, ctx.sensitivity);
 
   let verdict = verdictForBands(ctx.cpcbAqi, GENERAL_BANDS);
   rules.push({
@@ -191,7 +211,12 @@ export function evaluateDecisions(ctx: DecisionContext): DecisionResult {
   }
 
   const hourText = `${formatHour(ctx.currentHourIst)} IST`;
-  if (isHourWithin(ctx.currentHourIst, ctx.peakWindow.startHourIst, ctx.peakWindow.endHourIst)) {
+  // "Peak" is relative to the day: on a clean day its dirtiest hours are still fine.
+  const peakMatters = ctx.cpcbAqi > AQI_BAND.SATISFACTORY_MAX;
+  if (
+    peakMatters &&
+    isHourWithin(ctx.currentHourIst, ctx.peakWindow.startHourIst, ctx.peakWindow.endHourIst)
+  ) {
     verdict = shift(verdict, 1);
     rules.push({
       id: "time-of-day",
@@ -245,7 +270,7 @@ export function evaluateDecisions(ctx: DecisionContext): DecisionResult {
     });
   }
 
-  const maskLevel = maskFor(ctx, isSensitive);
+  const maskLevel = maskLevelFor(ctx.cpcbAqi, isSensitive);
   rules.push({
     id: "mask-level",
     title: "Mask grade",
@@ -294,6 +319,7 @@ export function buildDecisionContext(
 ): DecisionContext {
   const lookahead = aqi.hourly
     .slice(0, FORECAST.TREND_LOOKAHEAD_HOURS)
+    .filter((point) => point.dataAvailable !== false)
     .map((point) => point.cpcbAqi);
   const values = lookahead.length > 0 ? lookahead : [aqi.cpcbAqi];
   return {

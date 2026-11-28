@@ -2,6 +2,7 @@
 
 import { useRef, useState, type KeyboardEvent } from "react";
 import { CalendarClock, CheckCircle2, Home, Leaf, RefreshCw, Shield } from "lucide-react";
+import type { LanguagePreference } from "@/lib/domain/types";
 import type { RecommendationsResponsePayload } from "@/lib/schemas";
 
 interface AdvisoryTabsProps {
@@ -9,6 +10,8 @@ interface AdvisoryTabsProps {
   isLoading: boolean;
   error: string | null;
   onRegenerate: () => void;
+  /** Language of the generated plan, exposed via `lang` for screen readers (WCAG 3.1.2). */
+  language?: LanguagePreference;
 }
 
 type TabKey = "routine" | "iaq" | "alternatives";
@@ -22,7 +25,13 @@ const TABS: Array<{ key: TabKey; label: string }> = [
 /**
  * Interactive accessible tabbed workspace for the three core advisory pillars.
  */
-export function AdvisoryTabs({ advisory, isLoading, error, onRegenerate }: AdvisoryTabsProps) {
+export function AdvisoryTabs({
+  advisory,
+  isLoading,
+  error,
+  onRegenerate,
+  language = "en",
+}: AdvisoryTabsProps) {
   const [activeTab, setActiveTab] = useState<TabKey>("routine");
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -60,7 +69,7 @@ export function AdvisoryTabs({ advisory, isLoading, error, onRegenerate }: Advis
           <h2 id="advisory-heading" className="text-base font-semibold text-slate-900">
             Personalized Urban Smog Advisory Plan
           </h2>
-          <p className="mt-0.5 text-sm text-slate-700">
+          <p className="mt-0.5 text-sm text-slate-700" lang={advisory ? language : "en"}>
             {advisory?.plan.headline ??
               "Generating tailored Morning/Afternoon/Evening routines, IAQ hacks, and emission swaps..."}
           </p>
@@ -75,9 +84,12 @@ export function AdvisoryTabs({ advisory, isLoading, error, onRegenerate }: Advis
           ) : null}
           <button
             type="button"
-            onClick={onRegenerate}
-            disabled={isLoading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 disabled:opacity-60"
+            onClick={() => {
+              if (!isLoading) onRegenerate();
+            }}
+            // aria-disabled (not disabled) keeps keyboard focus on the button while busy.
+            aria-disabled={isLoading}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-900 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`}
@@ -137,7 +149,11 @@ export function AdvisoryTabs({ advisory, isLoading, error, onRegenerate }: Advis
         })}
       </div>
 
-      <div aria-live="polite" className="mt-4">
+      <p role="status" className="sr-only">
+        {isLoading ? "Updating your advisory plan…" : advisory ? "Advisory plan ready." : ""}
+      </p>
+
+      <div className="mt-4">
         {!advisory ? (
           <p className="py-6 text-center text-sm text-slate-700">
             Building your personalized air quality advisory plan...
@@ -149,6 +165,7 @@ export function AdvisoryTabs({ advisory, isLoading, error, onRegenerate }: Advis
           tabIndex={0}
           id="panel-routine"
           role="tabpanel"
+          lang={language}
           aria-labelledby="tab-routine"
           className="grid grid-cols-1 gap-4 lg:grid-cols-3"
         >
@@ -196,6 +213,7 @@ export function AdvisoryTabs({ advisory, isLoading, error, onRegenerate }: Advis
           tabIndex={0}
           id="panel-iaq"
           role="tabpanel"
+          lang={language}
           aria-labelledby="tab-iaq"
           className="space-y-4"
         >
@@ -249,6 +267,7 @@ export function AdvisoryTabs({ advisory, isLoading, error, onRegenerate }: Advis
           tabIndex={0}
           id="panel-alternatives"
           role="tabpanel"
+          lang={language}
           aria-labelledby="tab-alternatives"
           className="grid grid-cols-1 gap-4 md:grid-cols-3"
         >

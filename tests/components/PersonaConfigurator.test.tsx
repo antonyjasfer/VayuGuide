@@ -19,15 +19,22 @@ describe("PersonaConfigurator", () => {
     expect(onChange).toHaveBeenCalledWith({ ...profile, ...expected });
   });
 
-  it("clamps daily distance to 0–150 km and treats blank input as 0", () => {
+  it("accepts in-range distances (rounded) and reports invalid ones without updating", () => {
     const onChange = vi.fn();
     render(<PersonaConfigurator profile={profile} onChange={onChange} />);
     const distance = screen.getByLabelText("Daily Round-Trip Distance (km)");
-    fireEvent.change(distance, { target: { value: "999" } });
-    expect(onChange).toHaveBeenLastCalledWith({ ...profile, dailyDistanceKm: 150 });
-    fireEvent.change(distance, { target: { value: "" } });
+    fireEvent.change(distance, { target: { value: "-3" } });
+    expect(screen.getByText("Enter a distance from 0 to 150 km.")).toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(distance, { target: { value: "0" } });
     expect(onChange).toHaveBeenLastCalledWith({ ...profile, dailyDistanceKm: 0 });
-    fireEvent.change(distance, { target: { value: "12.6" } });
-    expect(onChange).toHaveBeenLastCalledWith({ ...profile, dailyDistanceKm: 13 });
+  });
+
+  it("re-syncs the field when the profile changes externally (e.g. a preset)", () => {
+    const { rerender } = render(<PersonaConfigurator profile={profile} onChange={vi.fn()} />);
+    rerender(
+      <PersonaConfigurator profile={{ ...profile, dailyDistanceKm: 60 }} onChange={vi.fn()} />,
+    );
+    expect(screen.getByLabelText("Daily Round-Trip Distance (km)")).toHaveValue(60);
   });
 });

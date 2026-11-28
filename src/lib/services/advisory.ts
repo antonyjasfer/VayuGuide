@@ -1,6 +1,7 @@
 import { CACHE } from "@/lib/constants";
 import { TTLCache } from "@/lib/cache/ttlCache";
 import { getServerEnv } from "@/lib/env";
+import { getIstHour } from "@/lib/domain/time";
 import type { UserProfile } from "@/lib/domain/types";
 import type { AqiContextInput, RecommendationsResponsePayload } from "@/lib/schemas";
 import { dedupeInFlight } from "./http";
@@ -20,10 +21,11 @@ export function clearAdvisoryCache(): void {
  * Every field that reaches the prompt is part of the key, so a request with forged
  * telemetry can only ever hit its own cache entry, never another user's.
  */
-function cacheKeyFor(ctx: AqiContextInput, profile: UserProfile): string {
+function cacheKeyFor(ctx: AqiContextInput, profile: UserProfile, now: Date): string {
   const env = getServerEnv();
   const mode = env.geminiApiKey ? `${env.aiBaseUrl ?? "google"}:${env.geminiModel}` : "fallback";
-  return JSON.stringify([mode, ctx, profile]);
+  // The IST hour drives the time-of-day rule, so a plan is only reused within the same hour.
+  return JSON.stringify([mode, getIstHour(now), ctx, profile]);
 }
 
 /**
@@ -31,12 +33,14 @@ function cacheKeyFor(ctx: AqiContextInput, profile: UserProfile): string {
  * telemetry and profile for 15 minutes, and sharing identical in-flight generations.
  * @param ctx Validated live AQI context.
  * @param profile Validated household profile.
+ * @param now Clock override for tests.
  */
 export async function getRecommendations(
   ctx: AqiContextInput,
   profile: UserProfile,
+  now: Date = new Date(),
 ): Promise<{ payload: RecommendationsResponsePayload; cacheHit: boolean }> {
-  const key = cacheKeyFor(ctx, profile);
+  const key = cacheKeyFor(ctx, profile, now);
   const cached = advisoryCache.get(key);
   if (cached.hit && cached.value) {
     return { payload: cached.value, cacheHit: true };

@@ -84,7 +84,10 @@ describe("AqiOverview and ImpactBreakdown", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "Refresh Live AQI" }));
     expect(onRefresh).toHaveBeenCalledOnce();
     rerender(<AqiOverview aqi={sampleSnapshot} isLoading error={null} onRefresh={onRefresh} />);
-    expect(screen.getByRole("button", { name: "Refreshing..." })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Refreshing..." })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("renders nothing until impact is computed", () => {

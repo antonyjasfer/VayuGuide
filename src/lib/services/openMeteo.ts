@@ -118,6 +118,7 @@ function buildHourlyForecast(data: OpenMeteoAqi): HourlyAqiPoint[] {
       pm10: Number((readings.pm10 ?? 0).toFixed(1)),
       cpcbAqi: naqi.cpcbAqi,
       category: naqi.category,
+      dataAvailable: naqi.dataAvailable,
     };
   });
 }

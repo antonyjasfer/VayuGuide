@@ -30,6 +30,8 @@ export interface HourlyAqiPoint {
   pm10: number;
   cpcbAqi: number;
   category: CpcbCategory;
+  /** False when Open-Meteo returned no pollutant values for this hour (a data gap). */
+  dataAvailable?: boolean | undefined;
 }
 
 export interface TimeWindow {
@@ -79,6 +81,8 @@ export interface AqiSnapshot {
   source: string;
   fetchedAtIso: string;
   fetchedAtIst: string;
+  /** False when no current pollutant values exist; AQI 0 then means "unknown", not "Good". */
+  dataAvailable?: boolean | undefined;
 }
 
 export type PersonaId =

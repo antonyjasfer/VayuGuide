@@ -1,6 +1,7 @@
 /**
  * Browser-side response validators built on `zod/mini` (tree-shakable, a fraction of full
- * zod's bundle). Each schema `satisfies` the server type, so any drift fails `tsc`.
+ * zod's bundle). `satisfies` guarantees each schema's output fits the server type; it does
+ * not catch a server type that grows (new enum member or field), so update both together.
  */
 import * as z from "zod/mini";
 import type { AqiSnapshot, GeocodeLocation } from "@/lib/domain/types";
@@ -69,6 +70,7 @@ export const aqiSnapshotSchema = z.object({
       pm10: z.number(),
       cpcbAqi: z.number(),
       category,
+      dataAvailable: z.optional(z.boolean()),
     }),
   ),
   windows: z.object({
@@ -80,6 +82,7 @@ export const aqiSnapshotSchema = z.object({
   source: z.string(),
   fetchedAtIso: z.string(),
   fetchedAtIst: z.string(),
+  dataAvailable: z.optional(z.boolean()),
 }) satisfies z.ZodMiniType<AqiSnapshot>;
 
 const geocodeLocation = z.object({

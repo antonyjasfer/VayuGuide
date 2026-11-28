@@ -23,7 +23,12 @@ function WorkspaceContent() {
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PRESET.profile);
 
   const live = useLiveAqi(location);
-  const aqiContext = useMemo(() => (live.aqi ? toAqiContext(live.aqi) : null), [live.aqi]);
+  const hasReadings = live.aqi?.dataAvailable !== false;
+  // No readings → no plan request: AQI 0 would otherwise be read as "clean air".
+  const aqiContext = useMemo(
+    () => (live.aqi && hasReadings ? toAqiContext(live.aqi) : null),
+    [live.aqi, hasReadings],
+  );
   const plan = useAdvisoryPlan(aqiContext, profile);
   const impact = useMemo(
     () => (live.aqi ? calculateDirectImpact(live.aqi, profile) : null),
@@ -68,7 +73,7 @@ function WorkspaceContent() {
         onRefresh={live.refresh}
       />
 
-      <DecisionPanel decision={decision} />
+      <DecisionPanel decision={decision} dataAvailable={hasReadings} />
 
       <PersonaConfigurator
         profile={profile}
@@ -85,6 +90,7 @@ function WorkspaceContent() {
         isLoading={plan.isLoading}
         error={plan.error}
         onRegenerate={plan.regenerate}
+        language={profile.language}
       />
 
       <AiChatPanel aqi={live.aqi} profile={profile} aqiContext={aqiContext} />

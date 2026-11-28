@@ -1,4 +1,5 @@
 import { FORECAST } from "@/lib/constants";
+import { formatHourLabel } from "./time";
 import type { DailyWindows, HourlyAqiPoint, TimeWindow } from "./types";
 
 interface WindowStats {
@@ -20,6 +21,8 @@ const REASONS = {
 
 const DEFAULT_AQI = 100;
 const DEFAULT_PM25 = 50;
+const DEFAULT_HOUR = 12;
+const HOURS_PER_DAY = 24;
 
 function averageSpan(points: readonly HourlyAqiPoint[], start: number, span: number): WindowStats {
   const slice = points.slice(start, start + span);
@@ -34,7 +37,9 @@ function averageSpan(points: readonly HourlyAqiPoint[], start: number, span: num
 function allSpans(points: readonly HourlyAqiPoint[], span: number): WindowStats[] {
   const spans: WindowStats[] = [];
   for (let start = 0; start + span <= points.length; start += 1) {
-    spans.push(averageSpan(points, start, span));
+    // A data gap would read as PM2.5 0 and masquerade as the cleanest hour.
+    const hasGap = points.slice(start, start + span).some((p) => p.dataAvailable === false);
+    if (!hasGap) spans.push(averageSpan(points, start, span));
   }
   return spans;
 }
@@ -55,13 +60,15 @@ function toTimeWindow(
   endOffset: number,
   reason: string,
 ): TimeWindow {
-  const startPoint = points[stats.start];
-  const endPoint = points[Math.min(points.length - 1, stats.start + endOffset)];
+  const startHourIst = points[stats.start]?.hourIst ?? DEFAULT_HOUR;
+  // Window [start, start + span): the end is the hour after the last averaged hour, even
+  // when that hour lies beyond the forecast.
+  const endHourIst = (startHourIst + endOffset) % HOURS_PER_DAY;
   return {
-    startLabel: startPoint?.hourLabelIst ?? "12 PM",
-    endLabel: endPoint?.hourLabelIst ?? "12 PM",
-    startHourIst: startPoint?.hourIst ?? 12,
-    endHourIst: endPoint?.hourIst ?? 12,
+    startLabel: formatHourLabel(startHourIst),
+    endLabel: formatHourLabel(endHourIst),
+    startHourIst,
+    endHourIst,
     avgAqi: Math.round(stats.avgAqi),
     avgPm25: Number(stats.avgPm.toFixed(1)),
     reason,
@@ -116,8 +123,9 @@ export function analyzeHourlyWindows(hourly: readonly HourlyAqiPoint[]): DailyWi
   const cleanest = pickBy(ventSpans, (c, b) => c.avgPm < b.avgPm);
   const peak = pickBy(peakSpans, (c, b) => c.avgPm > b.avgPm);
 
-  if (hourly.length < FORECAST.MIN_POINTS_FOR_ANALYSIS || !cleanest || !peak) {
-    return defaultWindows(hourly);
+  const validPoints = hourly.filter((p) => p.dataAvailable !== false);
+  if (validPoints.length < FORECAST.MIN_POINTS_FOR_ANALYSIS || !cleanest || !peak) {
+    return defaultWindows(validPoints);
   }
 
   const daylight = ventSpans.filter((span) => isDaylight(hourly[span.start]));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { INPUT_LIMITS } from "@/lib/constants";
 import type {
@@ -95,20 +95,36 @@ function SelectField<T extends string>({ label, value, options, onSelect }: Sele
 }
 
 /**
- * Parses the distance field: non-numeric input becomes 0, decimals round, range is clamped.
+ * Parses the distance field. Returns a whole number of km in range, or undefined for blank,
+ * non-numeric or out-of-range input (which the field reports instead of silently clamping).
  * @param raw Raw input value.
  */
-export function parseDistanceKm(raw: string): number {
-  const value = Number.parseFloat(raw);
-  if (!Number.isFinite(value)) return 0;
-  return Math.min(INPUT_LIMITS.DAILY_DISTANCE_MAX_KM, Math.max(0, Math.round(value)));
+export function parseDistanceKm(raw: string): number | undefined {
+  if (raw.trim() === "") return undefined;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < 0 || value > INPUT_LIMITS.DAILY_DISTANCE_MAX_KM) {
+    return undefined;
+  }
+  return Math.round(value);
 }
+
+const DISTANCE_ERROR = `Enter a distance from 0 to ${INPUT_LIMITS.DAILY_DISTANCE_MAX_KM} km.`;
 
 /**
  * Accessible household and commute profile editor with explicit label associations.
  */
 export function PersonaConfigurator({ profile, onChange }: PersonaConfiguratorProps) {
   const distanceId = useId();
+  const distanceErrorId = useId();
+  const [distanceDraft, setDistanceDraft] = useState(String(profile.dailyDistanceKm));
+  const [syncedDistance, setSyncedDistance] = useState(profile.dailyDistanceKm);
+  // Adopt external changes (e.g. a preset) without clobbering what the user is typing.
+  if (profile.dailyDistanceKm !== syncedDistance) {
+    setSyncedDistance(profile.dailyDistanceKm);
+    setDistanceDraft(String(profile.dailyDistanceKm));
+  }
+  const distanceInvalid =
+    distanceDraft.trim() !== "" && parseDistanceKm(distanceDraft) === undefined;
   const update = (patch: Partial<UserProfile>) => onChange({ ...profile, ...patch });
 
   return (
@@ -151,10 +167,21 @@ export function PersonaConfigurator({ profile, onChange }: PersonaConfiguratorPr
             min={0}
             max={INPUT_LIMITS.DAILY_DISTANCE_MAX_KM}
             step={1}
-            value={profile.dailyDistanceKm}
-            onChange={(event) => update({ dailyDistanceKm: parseDistanceKm(event.target.value) })}
+            value={distanceDraft}
+            aria-invalid={distanceInvalid}
+            aria-describedby={distanceInvalid ? distanceErrorId : undefined}
+            onChange={(event) => {
+              setDistanceDraft(event.target.value);
+              const km = parseDistanceKm(event.target.value);
+              if (km !== undefined) update({ dailyDistanceKm: km });
+            }}
             className={FIELD_CLASSES}
           />
+          {distanceInvalid ? (
+            <p id={distanceErrorId} className="mt-1 text-xs font-medium text-red-900">
+              {DISTANCE_ERROR}
+            </p>
+          ) : null}
         </div>
         <SelectField
           label="Home Purifier Status"

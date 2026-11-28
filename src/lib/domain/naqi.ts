@@ -170,6 +170,8 @@ export interface NaqiResult {
   readonly dominantPollutant: string;
   readonly dominantPollutantId: PollutantId;
   readonly subIndices: PollutantSubIndex[];
+  /** False when every pollutant reading was missing. */
+  readonly dataAvailable: boolean;
 }
 
 function toCpcbUnits(id: PollutantId, raw: number): number {
@@ -214,6 +216,7 @@ export function computeCpcbNaqi(readings: PollutantReadings): NaqiResult {
       dominantPollutant: "PM2.5",
       dominantPollutantId: "pm2_5",
       subIndices: [],
+      dataAvailable: false,
     };
   }
 
@@ -223,5 +226,6 @@ export function computeCpcbNaqi(readings: PollutantReadings): NaqiResult {
     dominantPollutant: dominant.label,
     dominantPollutantId: dominant.pollutant,
     subIndices,
+    dataAvailable: true,
   };
 }

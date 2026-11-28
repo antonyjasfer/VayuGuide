@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { requestJson } from "@/lib/client/api";
+import { TIMING } from "@/lib/constants";
 import type { UserProfile } from "@/lib/domain/types";
 import { recommendationsResponseClientSchema } from "@/lib/client/responseSchemas";
 import type { AqiContextInput, RecommendationsResponsePayload } from "@/lib/schemas";
@@ -15,8 +16,8 @@ export interface AdvisoryPlanState {
 }
 
 /**
- * Requests a personalised advisory plan whenever the live context or profile changes,
- * aborting stale requests so a fast profile edit never shows an outdated plan.
+ * Requests a personalised advisory plan once the live context or profile has been stable for
+ * a short debounce, aborting stale requests so a fast profile edit never shows an outdated plan.
  * @param context Live AQI context (null until AQI has loaded).
  * @param profile Household profile.
  */
@@ -51,8 +52,11 @@ export function useAdvisoryPlan(
 
   useEffect(() => {
     if (!context) return undefined;
-    void load(context, profile);
-    return () => controllerRef.current?.abort();
+    const timer = window.setTimeout(() => void load(context, profile), TIMING.ADVISORY_DEBOUNCE_MS);
+    return () => {
+      window.clearTimeout(timer);
+      controllerRef.current?.abort();
+    };
   }, [context, profile, load]);
 
   const regenerate = useCallback(() => {

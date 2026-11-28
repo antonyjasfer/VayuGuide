@@ -87,7 +87,7 @@ function trustedProxyHops(): number {
 
 /**
  * Derives the rate-limit key from headers a client cannot forge:
- * 1. `x-vercel-forwarded-for` (set by Vercel's edge, overwriting client values);
+ * 1. `x-vercel-forwarded-for`, only when running on Vercel (its edge overwrites client values);
  * 2. the X-Forwarded-For entry appended by our own proxy — counted from the right by
  *    `TRUSTED_PROXY_HOPS` (default 1, e.g. Cloud Run's front end) — never the client-supplied
  *    leftmost entry;
@@ -95,8 +95,11 @@ function trustedProxyHops(): number {
  * @param request Incoming request.
  */
 export function getClientIdentifier(request: Request): string {
-  const vercel = boundedIp(request.headers.get("x-vercel-forwarded-for")?.split(",")[0]);
-  if (vercel) return vercel;
+  // Only Vercel's edge overwrites this header; anywhere else a client could forge it.
+  if (process.env.VERCEL) {
+    const vercel = boundedIp(request.headers.get("x-vercel-forwarded-for")?.split(",")[0]);
+    if (vercel) return vercel;
+  }
   const chain = (request.headers.get("x-forwarded-for") ?? "")
     .split(",")
     .map((entry) => entry.trim())

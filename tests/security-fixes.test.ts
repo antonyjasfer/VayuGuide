@@ -24,7 +24,8 @@ afterEach(() => {
 });
 
 describe("client identification for rate limiting", () => {
-  it("prefers Vercel's platform header, which clients cannot spoof", () => {
+  it("prefers Vercel's platform header on Vercel, where clients cannot spoof it", () => {
+    vi.stubEnv("VERCEL", "1");
     expect(
       getClientIdentifier(
         req({ "x-vercel-forwarded-for": "198.51.100.7", "x-forwarded-for": "1.1.1.1" }),
