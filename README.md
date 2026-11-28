@@ -3,7 +3,7 @@
 [![CI](https://github.com/antonyjasfer/VayuGuide/actions/workflows/ci.yml/badge.svg)](https://github.com/antonyjasfer/VayuGuide/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Live demo:** _add the Vercel production URL here_ · Prompt Wars Virtual Challenge 6 entry
+Prompt Wars Virtual Challenge 6 entry · deployed on Vercel (live link in the submission)
 
 VayuGuide turns live air-quality data into a decision for one specific household: _should
 **this** family, commuter, senior, student or outdoor worker go out **right now**, what mask do
@@ -117,12 +117,20 @@ npm run dev                  # http://localhost:3000
 npm run check                # typecheck → lint → format → tests + coverage gate → build
 ```
 
-| Variable             | Required | Purpose                                                                |
-| -------------------- | -------- | ---------------------------------------------------------------------- |
-| `GEMINI_API_KEY`     | no       | Enables Gemini 2.5 Flash (server-side only)                            |
-| `GEMINI_MODEL`       | no       | Model override (default `gemini-2.5-flash`)                            |
-| `AI_BASE_URL`        | no       | HTTPS OpenAI-compatible gateway instead of the Google SDK              |
-| `TRUSTED_PROXY_HOPS` | no       | Proxies appending to X-Forwarded-For (default 1; Vercel auto-detected) |
+| Variable             | Required | Purpose                                                                                           |
+| -------------------- | -------- | ------------------------------------------------------------------------------------------------- |
+| `GEMINI_API_KEY`     | no       | Enables Gemini 2.5 Flash (server-side only)                                                       |
+| `GEMINI_MODEL`       | no       | Model override (default `gemini-2.5-flash`)                                                       |
+| `AI_BASE_URL`        | no       | HTTPS OpenAI-compatible gateway instead of the Google SDK (JSON mode; output still Zod-validated) |
+| `TRUSTED_PROXY_HOPS` | no       | Proxies appending to X-Forwarded-For (default 1; Vercel auto-detected)                            |
+
+### AI provider
+
+By default the server calls Gemini through Google's official `@google/genai` SDK with a
+Google AI Studio key (`GEMINI_API_KEY`): schema-constrained JSON, `thinkingBudget: 0`, bounded
+tokens and an abort timeout. Setting `AI_BASE_URL` (+ `GEMINI_MODEL`) routes the same prompts to
+any HTTPS OpenAI-compatible gateway instead; the engine badge and `/api/health` always report the
+model actually in use, and every reply is Zod-validated with the rule engine as fallback.
 
 ## 7. Deploy
 
