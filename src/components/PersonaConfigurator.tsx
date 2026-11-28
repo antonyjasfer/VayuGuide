@@ -28,6 +28,7 @@ const PERSONA_OPTIONS: ReadonlyArray<Option<PersonaId>> = [
   { value: "senior", label: "Senior Citizen / Sensitive Health" },
   { value: "student", label: "Student / Outdoor Athlete" },
   { value: "community", label: "Community / RWA Coordinator" },
+  { value: "outdoor_worker", label: "Outdoor Worker (Delivery / Construction / Vendor)" },
 ];
 
 const COMMUTE_OPTIONS: ReadonlyArray<Option<CommuteMode>> = [

@@ -53,7 +53,7 @@ const INFILTRATION: Readonly<Record<PurifierStatus, { baseline: number; optimize
 
 const HOURS_PER_DAY = 24;
 const BREATHING_M3_PER_DAY = { default: 16, active: 18 } as const;
-const OUTDOOR_HOURS = { default: 2, active: 2.5, wfh: 1 } as const;
+const OUTDOOR_HOURS = { default: 2, active: 2.5, wfh: 1, outdoorWorker: 8 } as const;
 const SENSITIVE_WEIGHT = 1.15;
 const MIN_AMBIENT_PM25 = 5;
 const FALLBACK_AMBIENT_PM25 = 45;
@@ -82,10 +82,13 @@ export function maskFiltrationFor(cpcbAqi: number): number {
 }
 
 function breathingVolume(profile: UserProfile): number {
-  return profile.persona === "student" ? BREATHING_M3_PER_DAY.active : BREATHING_M3_PER_DAY.default;
+  return profile.persona === "student" || profile.persona === "outdoor_worker"
+    ? BREATHING_M3_PER_DAY.active
+    : BREATHING_M3_PER_DAY.default;
 }
 
 function outdoorHours(profile: UserProfile): number {
+  if (profile.persona === "outdoor_worker") return OUTDOOR_HOURS.outdoorWorker;
   if (profile.persona === "student") return OUTDOOR_HOURS.active;
   if (profile.commuteMode === "wfh") return OUTDOOR_HOURS.wfh;
   return OUTDOOR_HOURS.default;

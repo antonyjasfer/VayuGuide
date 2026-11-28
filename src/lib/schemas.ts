@@ -1,6 +1,13 @@
 import { z } from "zod";
 
-export const personaIdSchema = z.enum(["family", "commuter", "senior", "student", "community"]);
+export const personaIdSchema = z.enum([
+  "family",
+  "commuter",
+  "senior",
+  "student",
+  "community",
+  "outdoor_worker",
+]);
 
 export const commuteModeSchema = z.enum([
   "car",

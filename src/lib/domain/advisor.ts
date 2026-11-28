@@ -54,6 +54,17 @@ function getPersonaMorningGuidance(
       why: "Heavy aerobic breathing increases minute ventilation 6–10x, pulling fine PM2.5 deep into alveoli.",
     };
   }
+  if (profile.persona === "outdoor_worker") {
+    return {
+      title: isHindi
+        ? "आउटडोर शिफ्ट: N95, हर घंटे ब्रेक और भारी काम दोपहर में"
+        : "Outdoor Shift Protection Plan",
+      guidance: highSmog
+        ? `Wear a snug N95/N99 for the whole shift in ${aqi.city}, take a 10-minute indoor or shaded break every hour, and move the heaviest lifting or longest rides into ${aqi.safestOutdoorWindow}.`
+        : `Keep an N95 handy near traffic, take short breaks every hour, and drink water regularly through your shift in ${aqi.city}.`,
+      why: "Eight hours outdoors multiplies daily PM2.5 dose roughly 4× versus an office day; breaks and timing cut the dose when the work itself cannot stop.",
+    };
+  }
   if (profile.persona === "community") {
     return {
       title: isHindi

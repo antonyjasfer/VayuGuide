@@ -93,4 +93,26 @@ export const EVALUATOR_PRESETS: readonly EvaluatorPreset[] = [
       language: "en",
     },
   },
+  {
+    id: "hyderabad-delivery",
+    label: "Hyderabad — Two-Wheeler Delivery Rider (Outdoor Shift)",
+    shortTag: "Hyderabad · Rider",
+    location: {
+      id: 1269843,
+      name: "Hyderabad",
+      state: "Telangana",
+      country: "India",
+      latitude: 17.385,
+      longitude: 78.4867,
+      displayName: "Hyderabad, Telangana",
+    },
+    profile: {
+      persona: "outdoor_worker",
+      commuteMode: "two_wheeler",
+      dailyDistanceKm: 60,
+      purifierStatus: "none",
+      sensitivity: "none",
+      language: "en",
+    },
+  },
 ];

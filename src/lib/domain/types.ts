@@ -81,7 +81,8 @@ export interface AqiSnapshot {
   fetchedAtIst: string;
 }
 
-export type PersonaId = "family" | "commuter" | "senior" | "student" | "community";
+export type PersonaId =
+  "family" | "commuter" | "senior" | "student" | "community" | "outdoor_worker";
 
 export type CommuteMode = "car" | "two_wheeler" | "transit" | "auto_cab" | "walk_cycle" | "wfh";
 
