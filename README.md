@@ -3,7 +3,7 @@
 [![CI](https://github.com/antonyjasfer/VayuGuide/actions/workflows/ci.yml/badge.svg)](https://github.com/antonyjasfer/VayuGuide/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Prompt Wars Virtual Challenge 6 entry · deployed on Vercel (live link in the submission)
+**Live demo:** [vagu-rosy.vercel.app](https://vagu-rosy.vercel.app/) · Prompt Wars Virtual Challenge 6 entry
 
 VayuGuide turns live air-quality data into a decision for one specific household: _should
 **this** family, commuter, senior, student or outdoor worker go out **right now**, what mask do
