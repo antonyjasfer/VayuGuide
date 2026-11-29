@@ -3,7 +3,7 @@ import { generateFallbackAdvisoryPlan, generateFallbackChatAnswer } from "@/lib/
 import { calculateDirectImpact, maskFiltrationFor } from "@/lib/domain/impact";
 import { advisoryPlanSchema } from "@/lib/schemas";
 import type { CommuteMode, PersonaId, PurifierStatus, UserProfile } from "@/lib/domain/types";
-import { sampleAqiContext, sampleProfile, sampleSnapshot } from "../fixtures";
+import { sampleAqiContext, sampleProfile, sampleSnapshot } from "../../fixtures";
 
 const personas: PersonaId[] = [
   "family",

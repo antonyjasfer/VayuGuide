@@ -4,7 +4,7 @@ import { TTLCache } from "@/lib/cache/ttlCache";
 import { clearAdvisoryCache, getRecommendations } from "@/lib/services/advisory";
 import { clearOpenMeteoCaches, getAqiSnapshot, searchIndianCities } from "@/lib/services/openMeteo";
 import { generateFallbackAdvisoryPlan } from "@/lib/domain/advisor";
-import { sampleAqiContext, sampleProfile } from "../fixtures";
+import { sampleAqiContext, sampleProfile } from "../../fixtures";
 
 const generateContent = vi.fn();
 vi.mock("@google/genai", () => ({

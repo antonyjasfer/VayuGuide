@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { decideFromContext, parseWindowHours } from "@/lib/services/grounding";
 import { getServerEnv } from "@/lib/env";
 import { buildAdvisoryPrompt, buildChatPrompt } from "@/lib/services/prompts";
-import { sampleAqiContext, sampleProfile } from "../fixtures";
+import { sampleAqiContext, sampleProfile } from "../../fixtures";
 
 afterEach(() => vi.unstubAllEnvs());
 

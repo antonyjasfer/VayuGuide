@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import nextConfig from "../../next.config";
+import nextConfig from "../next.config";
 
 async function headerMap(source: string): Promise<Record<string, string>> {
   const rules = (await nextConfig.headers?.()) ?? [];

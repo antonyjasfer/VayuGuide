@@ -4,7 +4,7 @@ import { generateFallbackAdvisoryPlan } from "@/lib/domain/advisor";
 import { generateChatReply, generateRecommendations, toGeminiSchema } from "@/lib/services/gemini";
 import { PROMPT_CANARY } from "@/lib/services/prompts";
 import type { UserProfile } from "@/lib/domain/types";
-import { sampleAqiContext, sampleProfile } from "../fixtures";
+import { sampleAqiContext, sampleProfile } from "../../fixtures";
 
 const generateContent = vi.fn();
 // A plain class (not vi.fn) so vi.restoreAllMocks() cannot strip its implementation.

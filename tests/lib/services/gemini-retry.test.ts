@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { generateRecommendations } from "@/lib/services/gemini";
-import { sampleAqiContext, sampleProfile } from "../fixtures";
+import { sampleAqiContext, sampleProfile } from "../../fixtures";
 
 const generateContent = vi.fn();
 vi.mock("@google/genai", () => ({

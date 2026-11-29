@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { toAqiContext } from "@/lib/client/context";
 import { aqiContextSchema } from "@/lib/schemas";
-import { sampleSnapshot } from "../fixtures";
+import { sampleSnapshot } from "../../fixtures";
 
 describe("toAqiContext", () => {
   it("maps a snapshot into a schema-valid request context with forecast range", () => {

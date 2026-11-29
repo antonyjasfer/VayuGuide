@@ -5,7 +5,7 @@ import { GET as geocodeGet } from "@/app/api/geocode/route";
 import { GET as healthGet } from "@/app/api/health/route";
 import { clearOpenMeteoCaches } from "@/lib/services/openMeteo";
 import { aqiRateLimiter, geocodeRateLimiter } from "@/lib/security/rateLimit";
-import { openMeteoAqiPayload } from "../fixtures";
+import { openMeteoAqiPayload } from "../../fixtures";
 
 const get = (path: string, ip = "198.51.100.1") =>
   new Request(`http://localhost${path}`, { headers: { "x-forwarded-for": ip } });

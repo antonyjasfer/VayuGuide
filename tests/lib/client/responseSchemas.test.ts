@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { aqiSnapshotSchema, geocodeResponseSchema } from "@/lib/client/responseSchemas";
-import { sampleSnapshot } from "../fixtures";
+import { sampleSnapshot } from "../../fixtures";
 
 describe("client response schemas", () => {
   it("accept a real snapshot and reject a tampered one", () => {

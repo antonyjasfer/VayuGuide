@@ -8,7 +8,7 @@ import { computeCpcbNaqi } from "@/lib/domain/naqi";
 import { analyzeHourlyWindows } from "@/lib/domain/windows";
 import { buildDecisionContext, evaluateDecisions } from "@/lib/domain/decisions";
 import * as constants from "@/lib/constants";
-import { makeHour, sampleAqiContext, sampleProfile, sampleSnapshot } from "./fixtures";
+import { makeHour, sampleAqiContext, sampleProfile, sampleSnapshot } from "../fixtures";
 
 afterEach(() => vi.restoreAllMocks());
 

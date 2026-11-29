@@ -4,7 +4,7 @@ import { POST as chatPost } from "@/app/api/chat/route";
 import { POST as recommendationsPost } from "@/app/api/recommendations/route";
 import { chatRateLimiter, recommendationsRateLimiter } from "@/lib/security/rateLimit";
 import { clearAdvisoryCache } from "@/lib/services/advisory";
-import { jsonPost, sampleAqiContext, sampleProfile } from "../fixtures";
+import { jsonPost, sampleAqiContext, sampleProfile } from "../../fixtures";
 
 beforeEach(() => {
   clearAdvisoryCache();

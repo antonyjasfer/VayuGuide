@@ -7,7 +7,7 @@ import { aqiRateLimiter } from "@/lib/security/rateLimit";
 import { clearAdvisoryCache, getRecommendations } from "@/lib/services/advisory";
 import { fetchJson } from "@/lib/services/http";
 import { z } from "zod";
-import { sampleAqiContext, sampleProfile } from "./fixtures";
+import { sampleAqiContext, sampleProfile } from "../../fixtures";
 
 const generateContent = vi.fn();
 vi.mock("@google/genai", () => ({

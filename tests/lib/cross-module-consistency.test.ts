@@ -6,7 +6,7 @@ import { evaluateDecisions, maskLevelFor, MASK_COPY } from "@/lib/domain/decisio
 import { analyzeHourlyWindows } from "@/lib/domain/windows";
 import { clearAdvisoryCache, getRecommendations } from "@/lib/services/advisory";
 import { generateFallbackAdvisoryPlan as plan } from "@/lib/domain/advisor";
-import { makeHour, makeWindow, sampleAqiContext, sampleProfile } from "./fixtures";
+import { makeHour, makeWindow, sampleAqiContext, sampleProfile } from "../fixtures";
 
 const generateContent = vi.fn();
 vi.mock("@google/genai", () => ({

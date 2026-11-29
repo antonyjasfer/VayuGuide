@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyzeHourlyWindows } from "@/lib/domain/windows";
 import { formatIstTimestamp, getIstHourInfo } from "@/lib/domain/time";
-import { makeHour } from "../fixtures";
+import { makeHour } from "../../fixtures";
 
 describe("analyzeHourlyWindows edge cases", () => {
   it("uses winter defaults (2–4 PM safest, 6–9 AM peak) with fewer than three points", () => {
