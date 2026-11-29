@@ -5,6 +5,7 @@ import {
   API_NO_STORE_HEADERS,
   checkSameOrigin,
   enforceRateLimit,
+  internalError,
   jsonError,
 } from "@/lib/http/responses";
 import { recommendationsRequestSchema } from "@/lib/schemas";
@@ -41,7 +42,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json(payload, {
       headers: { ...API_NO_STORE_HEADERS, "X-Cache": cacheHit ? "HIT" : "MISS" },
     });
-  } catch {
-    return jsonError(500, "Unable to generate advisory plan right now.");
+  } catch (error) {
+    return internalError("recommendations", error);
   }
 }

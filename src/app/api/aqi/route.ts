@@ -60,6 +60,6 @@ export async function GET(request: Request): Promise<NextResponse> {
       headers: { "Cache-Control": AQI_CACHE_CONTROL, "X-Cache": cacheHit ? "HIT" : "MISS" },
     });
   } catch (error) {
-    return upstreamFailure(error, "Live AQI service is temporarily unavailable.");
+    return upstreamFailure("aqi", error, "Live AQI service is temporarily unavailable.");
   }
 }

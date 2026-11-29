@@ -5,6 +5,7 @@ import { generateFallbackAdvisoryPlan, generateFallbackChatAnswer } from "@/lib/
 import { MASK_COPY, VERDICT_COPY, type DecisionResult } from "@/lib/domain/decisions";
 import type { UserProfile } from "@/lib/domain/types";
 import { getServerEnv, type ServerEnv } from "@/lib/env";
+import { logEvent } from "@/lib/log";
 import {
   advisoryPlanSchema,
   type AqiContextInput,
@@ -172,6 +173,17 @@ async function callModel(env: ServerEnv, apiKey: string, req: ModelRequest): Pro
   }
 }
 
+/** Why a Gemini call fell back to the rule engine (logged; never shown to users). */
+type FallbackReason = "timeout" | "model_error" | "invalid_output" | "empty_output" | "canary";
+
+function fallbackReason(error: unknown): FallbackReason {
+  return isTimeout(error) ? "timeout" : "model_error";
+}
+
+function logAiFallback(route: string, reason: FallbackReason, env: ServerEnv): void {
+  logEvent("warn", "ai_fallback", { route, reason, model: env.geminiModel });
+}
+
 function geminiBadge(env: ServerEnv): string {
   return env.geminiModel === GEMINI.DEFAULT_MODEL && !env.aiBaseUrl
     ? BADGE.defaultGemini
@@ -228,9 +240,13 @@ export async function generateRecommendations(
       maxOutputTokens: GEMINI.ADVISORY_MAX_OUTPUT_TOKENS,
       json: true,
     });
-    const plan = raw.includes(PROMPT_CANARY) ? undefined : parsePlan(raw);
-    return plan ? { engine: "gemini", engineBadge: geminiBadge(env), plan } : fallback("fallback");
-  } catch {
+    const leaked = raw.includes(PROMPT_CANARY);
+    const plan = leaked ? undefined : parsePlan(raw);
+    if (plan) return { engine: "gemini", engineBadge: geminiBadge(env), plan };
+    logAiFallback("recommendations", leaked ? "canary" : "invalid_output", env);
+    return fallback("fallback");
+  } catch (error) {
+    logAiFallback("recommendations", fallbackReason(error), env);
     return fallback("fallback");
   }
 }
@@ -312,9 +328,13 @@ export async function generateChatReply(
       json: false,
     });
     const answer = sanitizeMultilineText(raw, INPUT_LIMITS.ANSWER_MAX_CHARS);
-    if (!answer || answer.includes(PROMPT_CANARY)) return fallback();
+    if (!answer || answer.includes(PROMPT_CANARY)) {
+      logAiFallback("chat", answer ? "canary" : "empty_output", env);
+      return fallback();
+    }
     return { engine: "gemini", engineBadge: geminiBadge(env), answer };
-  } catch {
+  } catch (error) {
+    logAiFallback("chat", fallbackReason(error), env);
     return fallback();
   }
 }

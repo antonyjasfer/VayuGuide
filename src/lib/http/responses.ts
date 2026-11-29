@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
+import { errorCode, logEvent } from "@/lib/log";
 import { getClientIdentifier, type SlidingWindowRateLimiter } from "@/lib/security/rateLimit";
 import { UpstreamError } from "@/lib/services/http";
 
 const HTTP_STATUS = {
   FORBIDDEN: 403,
   TOO_MANY_REQUESTS: 429,
+  INTERNAL_ERROR: 500,
   BAD_GATEWAY: 502,
   GATEWAY_TIMEOUT: 504,
 } as const;
@@ -79,15 +81,29 @@ export function checkSameOrigin(request: Request): NextResponse | null {
   return jsonError(HTTP_STATUS.FORBIDDEN, "Cross-origin requests are not allowed.");
 }
 
+/** Generic body for errors in our own code (details go to the server log only). */
+export const INTERNAL_ERROR_MESSAGE = "Something went wrong on our side. Please try again.";
+
 /**
- * Maps an upstream failure to 504 (timeout) or 502 (anything else) with a generic message.
- * @param error Caught value.
- * @param message Client-facing text.
+ * Logs an unexpected error in our own code and returns a generic 500.
+ * @param route Route name for the log line.
+ * @param error Caught value (only its class name is logged).
  */
-export function upstreamFailure(error: unknown, message: string): NextResponse {
-  const status =
-    error instanceof UpstreamError && error.kind === "timeout"
-      ? HTTP_STATUS.GATEWAY_TIMEOUT
-      : HTTP_STATUS.BAD_GATEWAY;
+export function internalError(route: string, error: unknown): NextResponse {
+  logEvent("error", "internal_error", { route, code: errorCode(error) });
+  return jsonError(HTTP_STATUS.INTERNAL_ERROR, INTERNAL_ERROR_MESSAGE);
+}
+
+/**
+ * Maps a failed data lookup: upstream timeouts → 504, other upstream failures → 502 (both
+ * logged as `upstream_failure`), and anything else — a bug in our code — → generic 500.
+ * @param route Route name for the log line.
+ * @param error Caught value.
+ * @param message Client-facing text for upstream failures.
+ */
+export function upstreamFailure(route: string, error: unknown, message: string): NextResponse {
+  if (!(error instanceof UpstreamError)) return internalError(route, error);
+  logEvent("warn", "upstream_failure", { route, reason: error.kind });
+  const status = error.kind === "timeout" ? HTTP_STATUS.GATEWAY_TIMEOUT : HTTP_STATUS.BAD_GATEWAY;
   return jsonError(status, message);
 }

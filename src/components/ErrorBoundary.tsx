@@ -1,10 +1,11 @@
 "use client";
 
 import { AlertTriangle, RotateCcw } from "lucide-react";
-import React from "react";
+import { Component, type ReactNode } from "react";
+import { errorCode, logEvent } from "@/lib/log";
 
 interface ErrorBoundaryProps {
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
 interface ErrorBoundaryState {
@@ -14,7 +15,7 @@ interface ErrorBoundaryState {
 /**
  * React Error Boundary preventing unhandled UI exceptions from crashing the VayuGuide workspace.
  */
-export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
+export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
     this.state = { hasError: false };
@@ -24,11 +25,16 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     return { hasError: true };
   }
 
+  /** Records the crash (class name only) so client render failures are not silent. */
+  override componentDidCatch(error: unknown): void {
+    logEvent("error", "client_render_error", { code: errorCode(error) });
+  }
+
   private handleReset = (): void => {
     this.setState({ hasError: false });
   };
 
-  override render(): React.ReactNode {
+  override render(): ReactNode {
     if (this.state.hasError) {
       return (
         <div

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { GEMINI } from "@/lib/constants";
+import { logEvent } from "@/lib/log";
 
 const serverEnvSchema = z.object({
   GEMINI_API_KEY: z
@@ -45,6 +46,7 @@ export function getServerEnv(): ServerEnv {
   });
 
   if (!parsed.success) {
+    logEvent("warn", "config_invalid", { reason: "server_env" });
     return {
       geminiApiKey: undefined,
       geminiModel: GEMINI.DEFAULT_MODEL,

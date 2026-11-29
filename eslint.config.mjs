@@ -41,6 +41,9 @@ const eslintConfig = [
   },
 ];
 
+// The structured logger is the single place allowed to write to the console.
+eslintConfig.push({ files: ["src/lib/log.ts"], rules: { "no-console": "off" } });
+
 eslintConfig.push({
   files: ["src/**/*.{ts,tsx}"],
   plugins: { sonarjs },

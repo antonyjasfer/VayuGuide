@@ -5,6 +5,7 @@ import {
   API_NO_STORE_HEADERS,
   checkSameOrigin,
   enforceRateLimit,
+  internalError,
   jsonError,
 } from "@/lib/http/responses";
 import { chatRequestSchema } from "@/lib/schemas";
@@ -39,7 +40,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     const { question, history, aqiContext, profile } = parsed.data;
     const reply = await generateChatReply(question, history, aqiContext, profile);
     return NextResponse.json(reply, { headers: API_NO_STORE_HEADERS });
-  } catch {
-    return jsonError(500, "Unable to answer your question right now.");
+  } catch (error) {
+    return internalError("chat", error);
   }
 }

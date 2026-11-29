@@ -41,6 +41,10 @@ export async function GET(request: Request): Promise<NextResponse> {
       { headers: { "Cache-Control": GEOCODE_CACHE_CONTROL, "X-Cache": cacheHit ? "HIT" : "MISS" } },
     );
   } catch (error) {
-    return upstreamFailure(error, "Unable to search Indian cities right now. Please try again.");
+    return upstreamFailure(
+      "geocode",
+      error,
+      "Unable to search Indian cities right now. Please try again.",
+    );
   }
 }

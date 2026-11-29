@@ -72,10 +72,16 @@ describe("enforceRateLimit", () => {
 });
 
 describe("upstreamFailure", () => {
-  it("maps timeouts to 504 and everything else to 502 with a generic message", async () => {
-    const timeout = upstreamFailure(new UpstreamError("timeout", "internal detail"), "Try later.");
+  it("maps upstream timeouts to 504, other upstream failures to 502 and own bugs to 500", async () => {
+    const timeout = upstreamFailure(
+      "aqi",
+      new UpstreamError("timeout", "internal detail"),
+      "Try later.",
+    );
     expect(timeout.status).toBe(504);
     expect(await timeout.json()).toEqual({ error: "Try later." });
-    expect(upstreamFailure(new Error("boom"), "Try later.").status).toBe(502);
+    expect(upstreamFailure("aqi", new UpstreamError("http", "500"), "Try later.").status).toBe(502);
+    // Not an upstream failure: a bug in our own code is a generic 500.
+    expect(upstreamFailure("aqi", new Error("boom"), "Try later.").status).toBe(500);
   });
 });
