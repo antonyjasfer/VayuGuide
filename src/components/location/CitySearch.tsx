@@ -15,12 +15,8 @@ interface SearchSuggestionsProps {
 function SearchSuggestions({ results, onChoose }: SearchSuggestionsProps): JSX.Element | null {
   if (results.length === 0) return null;
   return (
-    <div
-      role="region"
-      aria-label="City search suggestions"
-      className="mt-1.5 rounded-lg border border-slate-200 bg-white shadow-md"
-    >
-      <ul className="divide-y divide-slate-100">
+    <div className="mt-1.5 rounded-lg border border-slate-200 bg-white shadow-md">
+      <ul aria-label="City search suggestions" className="divide-y divide-slate-100">
         {results.map((loc) => (
           <li key={loc.id}>
             <button type="button" onClick={() => onChoose(loc)} className={SUGGESTION_CLASSES}>
@@ -71,7 +67,7 @@ export function CitySearch({ search, onSelectLocation }: CitySearchProps): JSX.E
           onChange={(e) => search.setQuery(e.target.value)}
           placeholder="e.g., Lucknow, Patna, Pune, Ahmedabad, Jaipur..."
           autoComplete="off"
-          className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-500 focus-visible:border-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+          className="w-full rounded-lg border border-slate-500 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-600 focus-visible:border-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
         />
       </div>
       <p role="status" className="mt-1 min-h-4 text-xs text-slate-700">

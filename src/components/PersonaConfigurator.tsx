@@ -58,7 +58,7 @@ const LANGUAGE_OPTIONS: ReadonlyArray<Option<LanguagePreference>> = [
 ];
 
 const FIELD_CLASSES =
-  "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:border-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900";
+  "mt-1.5 w-full rounded-lg border border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:border-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900";
 
 interface SelectFieldProps<T extends string> {
   label: string;
@@ -159,7 +159,7 @@ function DistanceField({ valueKm, onCommit }: DistanceFieldProps): JSX.Element {
         className={FIELD_CLASSES}
       />
       {invalid ? (
-        <p id={errorId} className="mt-1 text-xs font-medium text-red-900">
+        <p id={errorId} role="alert" className="mt-1 text-xs font-medium text-red-900">
           {DISTANCE_ERROR}
         </p>
       ) : null}

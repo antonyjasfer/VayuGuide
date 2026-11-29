@@ -8,7 +8,12 @@ export function ForecastTable({ hourly }: { hourly: readonly HourlyAqiPoint[] })
       <summary className="cursor-pointer text-sm font-medium text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900">
         Show hourly forecast as a table
       </summary>
-      <div className="mt-2 max-h-64 overflow-auto">
+      <div
+        role="region"
+        aria-label="Hourly forecast table"
+        tabIndex={0}
+        className="mt-2 max-h-64 overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
+      >
         <table className="w-full text-left text-xs text-slate-800">
           <caption className="sr-only">Hourly CPCB AQI forecast (IST)</caption>
           <thead>

@@ -39,7 +39,6 @@ export function AdvisoryTabs({
   return (
     <section
       aria-labelledby="advisory-heading"
-      aria-busy={isLoading}
       className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
     >
       <AdvisoryHeader {...{ advisory, isLoading, language, onRegenerate }} />
@@ -55,7 +54,7 @@ export function AdvisoryTabs({
       <p role="status" className="sr-only">
         {statusText(isLoading, Boolean(advisory))}
       </p>
-      <div className="mt-4">
+      <div className="mt-4" aria-busy={isLoading}>
         {plan ? null : (
           <p className="py-6 text-center text-sm text-slate-700">
             Building your personalized air quality advisory plan...
