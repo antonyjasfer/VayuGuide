@@ -56,3 +56,40 @@ Single branch `main` only · repo < 10 MB · no secrets/build output committed �
 - README live-demo URL is a placeholder: add the Vercel production URL.
 - Check the live Vercel deploy after this push (pages are now dynamic for the nonce CSP; `GEMINI_API_KEY` must be set there).
 - Deferred minors: persona/category unions duplicated in `types.ts` and `schemas.ts`; no `server-only` guard; "Regenerate" returns the cached plan within the hour; grounding default peak (19–22) vs windows default (06–09); client decision clock refreshes only with AQI data.
+
+---
+
+# Final-attempt run (2026-11-29) — target: Code Quality 97+, Security 100, Accessibility 100
+
+Last scores: CQ 89 · Security 99 · Efficiency 100 · Testing 100 · A11y 99 · Problem Alignment 100 (total 97.06; need > 97.78).
+
+## BEFORE (commit 468e029)
+
+- `npm ci` OK · `npm run check` PASS (tsc, eslint 0 warnings, prettier, tests, build)
+- Tests 300/300 in 37 files · coverage stmts 98.67 / branches 94.39 / funcs 97.05 / lines 98.67
+- `npm audit --omit=dev`: 0 vulnerabilities
+
+## Phase 1 audit — measured metrics (ESLint complexity / sonarjs cognitive / max-lines-per-function)
+
+| file                                   | lines | longest fn (lines) | max cyclomatic | max cognitive | issues                                                                                     |
+| -------------------------------------- | ----- | ------------------ | -------------- | ------------- | ------------------------------------------------------------------------------------------ |
+| src/lib/domain/advisor.ts              | 333   | 176                | 25             | 25            | persona if-chain (6 branches), nested ternaries on purifier/commute, chat intent OR-chains |
+| src/lib/domain/decisions.ts            | 339   | 120                | 21             | 24            | `evaluateDecisions` does all 8 rules inline                                                |
+| src/components/AdvisoryTabs.tsx        | 302   | 261                | 14             | 11            | 3 panels inline, nested icon ternary, key if-chain                                         |
+| src/components/LocationSelector.tsx    | 230   | 195                | 7              | 8             | search fetch + debounce + GPS + presets in one component                                   |
+| src/components/AiChatPanel.tsx         | 218   | 172                | 9              | 5             | fetching/state/rendering mixed                                                             |
+| src/components/AqiHourlyChart.tsx      | 162   | 141                | 6              | 1             | geometry maths inside JSX component                                                        |
+| src/components/AqiOverview.tsx         | 153   | 125                | 11             | 12            | nested states in one render                                                                |
+| src/lib/services/openMeteo.ts          | 239   | 35                 | 13             | 2             | repetitive `??` reading per pollutant                                                      |
+| src/components/PersonaConfigurator.tsx | 207   | 89                 | 5              | 4             | distance field logic inline                                                                |
+| src/app/page.tsx                       | 85    | 77                 | 1              | 0             | repeated nav-link markup                                                                   |
+| src/components/ImpactBreakdown.tsx     | 86    | 72                 | 2              | 1             | long render                                                                                |
+| src/components/VayuGuideWorkspace.tsx  | 110   | 69                 | 4              | 3             | —                                                                                          |
+| src/components/DecisionPanel.tsx       | 134   | 67                 | 5              | 6             | —                                                                                          |
+| src/lib/domain/impact.ts               | 226   | 51                 | 6              | 5             | `calculateDirectImpact` slightly long                                                      |
+| src/lib/services/gemini.ts             | 319   | 41                 | 10             | 6             | bare catches, no operator signal                                                           |
+| all other src files                    | ≤ 123 | ≤ 44               | ≤ 9            | ≤ 8           | —                                                                                          |
+
+Stricter lint probe (complexity 10, max-lines-per-function 50, max-depth 3, sonarjs recommended, import/order,
+explicit-module-boundary-types, no-magic-numbers): 94 magic numbers, 32 import-order, 17 nested conditionals,
+15 long functions, 11 missing boundary types, 7 complexity, 3 cognitive, + a few sonarjs regex/protocol notes.
