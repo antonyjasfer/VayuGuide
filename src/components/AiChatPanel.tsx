@@ -1,6 +1,7 @@
 "use client";
 
 import { MessageSquare } from "lucide-react";
+import { useState } from "react";
 import { useChatSession } from "@/hooks/useChatSession";
 import type { AqiSnapshot, UserProfile } from "@/lib/domain/types";
 import type { AqiContextInput } from "@/lib/schemas";
@@ -54,7 +55,14 @@ function QuickPrompts({ disabled, busy, onAsk }: QuickPromptsProps): JSX.Element
  */
 export function AiChatPanel({ aqi, profile, aqiContext }: AiChatPanelProps): JSX.Element {
   const chat = useChatSession(aqiContext, profile);
+  // Remounting the form clears typed text, as any accepted question did before the split.
+  const [formKey, setFormKey] = useState(0);
   const ask = (question: string): void => void chat.ask(question);
+  const askChip = (chip: string): void => {
+    if (!aqiContext || chat.isSending) return;
+    setFormKey((key) => key + 1);
+    ask(chip);
+  };
 
   return (
     <section
@@ -79,13 +87,14 @@ export function AiChatPanel({ aqi, profile, aqiContext }: AiChatPanelProps): JSX
         Ask specific questions about outdoor timing, school/office commutes, or low-cost indoor air
         protection.
       </p>
-      <QuickPrompts disabled={!aqiContext} busy={chat.isSending} onAsk={ask} />
+      <QuickPrompts disabled={!aqiContext} busy={chat.isSending} onAsk={askChip} />
       <ChatLog
         turns={chat.turns}
         cityName={aqi?.location.name ?? "city"}
         language={profile.language}
       />
       <ChatForm
+        key={formKey}
         canAsk={aqiContext !== null}
         isSending={chat.isSending}
         error={chat.error}

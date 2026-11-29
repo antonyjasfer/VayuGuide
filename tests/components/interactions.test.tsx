@@ -73,6 +73,20 @@ describe("AiChatPanel", () => {
     const body = JSON.parse(String(spy.mock.calls[1]?.[1]?.body)) as { history: unknown[] };
     expect(body.history).toHaveLength(2);
   });
+
+  it("clears typed text when a quick prompt is asked (pre-refactor behaviour)", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      Response.json({ engine: "rules", engineBadge: "Rules", answer: "Wait for 02 PM." }),
+    );
+    const user = userEvent.setup();
+    render(
+      <AiChatPanel aqi={sampleSnapshot} profile={sampleProfile} aqiContext={sampleAqiContext} />,
+    );
+    await user.type(screen.getByLabelText("Ask an air quality question"), "half typed");
+    await user.click(screen.getByRole("button", { name: /kids to play outside/ }));
+    expect(await screen.findByText("Wait for 02 PM.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Ask an air quality question")).toHaveValue("");
+  });
 });
 
 describe("AqiOverview and ImpactBreakdown", () => {
