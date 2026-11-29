@@ -3,13 +3,14 @@ interface CacheEntry<T> {
   expiresAt: number;
 }
 
+/** Result of a cache read: `hit` with the value, or a miss. */
 export interface CacheLookupResult<T> {
   hit: boolean;
   value?: T;
 }
 
 /**
- * Bounded in-memory TTL cache with automatic expiry and oldest-entry eviction.
+ * Bounded in-memory TTL cache with automatic expiry and least-recently-used (LRU) eviction.
  */
 export class TTLCache<T> {
   private readonly store = new Map<string, CacheEntry<T>>();
@@ -38,7 +39,7 @@ export class TTLCache<T> {
       this.store.delete(key);
       return { hit: false };
     }
-    // Refresh recency on read
+    // Re-insert so Map order tracks recency: eviction then removes the least recently used key.
     this.store.delete(key);
     this.store.set(key, entry);
     return { hit: true, value: entry.value };

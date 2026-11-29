@@ -114,7 +114,8 @@ function isDaylight(point: HourlyAqiPoint | undefined): boolean {
 /**
  * Scans the 24-hour forecast for the cleanest 2-hour ventilation slot, the cleanest
  * daylight 2-hour outdoor slot, and the dirtiest 3-hour peak-smog slot.
- * Fewer than three points falls back to typical Indian winter defaults.
+ * Fewer than three valid points, or no gap-free span, falls back to typical Indian winter
+ * defaults. Daylight means a slot starting between 06:00 and 20:00 IST.
  * @param hourly Hourly forecast points in chronological order.
  */
 export function analyzeHourlyWindows(hourly: readonly HourlyAqiPoint[]): DailyWindows {

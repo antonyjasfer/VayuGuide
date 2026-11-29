@@ -1,4 +1,4 @@
-import { AQI_BAND, FORECAST } from "@/lib/constants";
+import { ADVICE_THRESHOLDS, AQI_BAND, FORECAST } from "@/lib/constants";
 import { getIstHour } from "./time";
 import type {
   AqiSnapshot,
@@ -80,7 +80,6 @@ export const MASK_COPY: Readonly<Record<MaskLevel, string>> = {
 };
 
 const SENSITIVE_PERSONAS: ReadonlySet<PersonaId> = new Set(["senior", "family"]);
-const MASK_N95_GENERAL_AQI = 150;
 
 function shift(verdict: Verdict, steps: number, floor: Verdict = "go"): Verdict {
   const min = VERDICTS.indexOf(floor);
@@ -142,7 +141,7 @@ function windowWithAqi(w: TimeWindow): string {
  */
 export function maskLevelFor(cpcbAqi: number, isSensitive: boolean): MaskLevel {
   if (cpcbAqi > AQI_BAND.POOR_MAX) return "n99";
-  if (cpcbAqi > MASK_N95_GENERAL_AQI) return "n95";
+  if (cpcbAqi > ADVICE_THRESHOLDS.N95_GENERAL_AQI) return "n95";
   if (cpcbAqi > AQI_BAND.SATISFACTORY_MAX) return isSensitive ? "n95" : "surgical";
   if (cpcbAqi > AQI_BAND.GOOD_MAX && isSensitive) return "surgical";
   return "none";
@@ -167,6 +166,154 @@ function trendFor(ctx: DecisionContext): Trend {
   return "steady";
 }
 
+/** Values every rule reads, computed once per evaluation. */
+interface RuleFacts {
+  readonly ctx: DecisionContext;
+  readonly aqiText: string;
+  readonly hourText: string;
+  readonly isSensitive: boolean;
+  readonly aboveSatisfactory: boolean;
+}
+
+/** A verdict-adjusting rule: returns the new verdict plus the rule card, or null if it did not fire. */
+type VerdictRule = (
+  verdict: Verdict,
+  facts: RuleFacts,
+) => { verdict: Verdict; rule: FiredRule } | null;
+
+const sensitiveGroupRule: VerdictRule = (verdict, { ctx, aqiText, isSensitive }) => {
+  const sensitiveVerdict = verdictForBands(ctx.cpcbAqi, SENSITIVE_BANDS);
+  if (!isSensitive || sensitiveVerdict === verdict) return null;
+  return {
+    verdict: sensitiveVerdict,
+    rule: {
+      id: "sensitive-group",
+      title: "Sensitive household",
+      detail:
+        "Children, seniors and people with asthma react at lower AQI, so thresholds shift one CPCB band.",
+      evidence: `Persona ${ctx.persona}, sensitivity ${ctx.sensitivity}; ${aqiText}`,
+    },
+  };
+};
+
+const exertionRule: VerdictRule = (verdict, { ctx, aqiText, aboveSatisfactory }) => {
+  if (ctx.persona !== "student" || !aboveSatisfactory) return null;
+  return {
+    verdict: shift(verdict, 1),
+    rule: {
+      id: "exertion",
+      title: "Heavy exertion",
+      detail:
+        "Running and sport raise breathing volume 6–10×, so workouts move indoors one level sooner.",
+      evidence: `Student/athlete persona; ${aqiText} > ${AQI_BAND.SATISFACTORY_MAX}`,
+    },
+  };
+};
+
+const timeOfDayRule: VerdictRule = (verdict, { ctx, hourText, aboveSatisfactory }) => {
+  const hour = ctx.currentHourIst;
+  // "Peak" is relative to the day: on a clean day its dirtiest hours are still fine.
+  if (
+    aboveSatisfactory &&
+    isHourWithin(hour, ctx.peakWindow.startHourIst, ctx.peakWindow.endHourIst)
+  ) {
+    return {
+      verdict: shift(verdict, 1),
+      rule: {
+        id: "time-of-day",
+        title: "Peak-smog hour right now",
+        detail:
+          "Current hour is inside today's forecast peak-smog window, so advice is one level stricter.",
+        evidence: `${hourText} within peak ${windowWithAqi(ctx.peakWindow)}`,
+      },
+    };
+  }
+  if (!isHourWithin(hour, ctx.safestWindow.startHourIst, ctx.safestWindow.endHourIst)) return null;
+  const relaxed = shift(verdict, -1, aboveSatisfactory ? "caution" : "go");
+  if (relaxed === verdict) return null;
+  return {
+    verdict: relaxed,
+    rule: {
+      id: "time-of-day",
+      title: "Cleanest hour of the day",
+      detail: "Current hour is inside today's safest outdoor window, so advice relaxes one level.",
+      evidence: `${hourText} within safest ${windowWithAqi(ctx.safestWindow)}`,
+    },
+  };
+};
+
+const outdoorWorkerRule: VerdictRule = (verdict, { ctx, aqiText, aboveSatisfactory }) => {
+  if (ctx.persona !== "outdoor_worker" || !aboveSatisfactory) return null;
+  return {
+    verdict: verdict === "avoid" ? "limit" : verdict,
+    rule: {
+      id: "outdoor-worker",
+      title: "Work cannot be skipped",
+      detail:
+        "Delivery, construction and street-vending shifts continue, so reduce dose instead: 10-minute indoor breaks every hour, hydrate, and swap heavy tasks into the safest window.",
+      evidence: `Outdoor-worker persona; ${aqiText}; safest window ${windowLabel(ctx.safestWindow)}`,
+    },
+  };
+};
+
+/** Verdict-adjusting rules, applied in this exact order after the base AQI band. */
+const VERDICT_RULES: readonly VerdictRule[] = [
+  sensitiveGroupRule,
+  exertionRule,
+  timeOfDayRule,
+  outdoorWorkerRule,
+];
+
+function trendRule(trend: Trend, { ctx }: RuleFacts): FiredRule | null {
+  const lookahead = FORECAST.TREND_LOOKAHEAD_HOURS;
+  if (trend === "rising") {
+    return {
+      id: "forecast-trend",
+      title: "Air is getting worse",
+      detail: "Finish essential outdoor tasks now — the forecast worsens over the next hours.",
+      evidence: `Next ${lookahead} h peak AQI ${ctx.nextHoursMaxAqi} vs now ${ctx.cpcbAqi}`,
+    };
+  }
+  if (trend === "falling") {
+    return {
+      id: "forecast-trend",
+      title: "Air is improving",
+      detail: `Postpone non-urgent outdoor plans to ${windowLabel(ctx.safestWindow)}.`,
+      evidence: `Next ${lookahead} h low AQI ${ctx.nextHoursMinAqi} vs now ${ctx.cpcbAqi}`,
+    };
+  }
+  return null;
+}
+
+function maskRule(maskLevel: MaskLevel, { aqiText, isSensitive }: RuleFacts): FiredRule {
+  return {
+    id: "mask-level",
+    title: "Mask grade",
+    detail: `${MASK_COPY[maskLevel]}.`,
+    evidence: `${aqiText}${isSensitive ? "; sensitive household" : ""}`,
+  };
+}
+
+function ventilationRule(ventilateNow: boolean, { ctx, hourText }: RuleFacts): FiredRule {
+  const window = windowLabel(ctx.ventilationWindow);
+  const purgeNote = ctx.crossVentilationAdvised ? "" : " (10-minute purge only — PM2.5 stays high)";
+  const pm25Note =
+    ctx.ventilationWindow.avgPm25 > 0 ? ` avg PM2.5 ${ctx.ventilationWindow.avgPm25} µg/m³` : "";
+  return {
+    id: "ventilation-now",
+    title: ventilateNow ? "Open windows now" : "Keep windows shut",
+    detail: ventilateNow
+      ? "Outdoor PM2.5 is at today's low: cross-ventilate for 20–30 minutes."
+      : `Ventilate briefly during ${window}${purgeNote}.`,
+    evidence: `${hourText}; clean window ${window}${pm25Note}`,
+  };
+}
+
+function shouldVentilateNow(ctx: DecisionContext): boolean {
+  const { startHourIst, endHourIst } = ctx.ventilationWindow;
+  return ctx.crossVentilationAdvised && isHourWithin(ctx.currentHourIst, startHourIst, endHourIst);
+}
+
 /**
  * Applies VayuGuide's explicit decision rules — AQI band, sensitive groups, exertion,
  * time of day, outdoor-work necessity, forecast trend, mask grade and ventilation — and
@@ -175,124 +322,38 @@ function trendFor(ctx: DecisionContext): Trend {
  * @param ctx Context produced by {@link buildDecisionContext}.
  */
 export function evaluateDecisions(ctx: DecisionContext): DecisionResult {
-  const rules: FiredRule[] = [];
-  const aqiText = `CPCB AQI ${ctx.cpcbAqi} (${ctx.category})`;
   const isSensitive = isSensitiveHousehold(ctx.persona, ctx.sensitivity);
+  const facts: RuleFacts = {
+    ctx,
+    aqiText: `CPCB AQI ${ctx.cpcbAqi} (${ctx.category})`,
+    hourText: `${formatHour(ctx.currentHourIst)} IST`,
+    isSensitive,
+    aboveSatisfactory: ctx.cpcbAqi > AQI_BAND.SATISFACTORY_MAX,
+  };
 
   let verdict = verdictForBands(ctx.cpcbAqi, GENERAL_BANDS);
-  rules.push({
-    id: "base-aqi",
-    title: "Live AQI band",
-    detail: `${VERDICT_COPY[verdict]} for the general population at this AQI.`,
-    evidence: `${aqiText}; PM2.5 ${ctx.pm25} µg/m³`,
-  });
-
-  const sensitiveVerdict = verdictForBands(ctx.cpcbAqi, SENSITIVE_BANDS);
-  if (isSensitive && sensitiveVerdict !== verdict) {
-    verdict = sensitiveVerdict;
-    rules.push({
-      id: "sensitive-group",
-      title: "Sensitive household",
-      detail:
-        "Children, seniors and people with asthma react at lower AQI, so thresholds shift one CPCB band.",
-      evidence: `Persona ${ctx.persona}, sensitivity ${ctx.sensitivity}; ${aqiText}`,
-    });
-  }
-
-  if (ctx.persona === "student" && ctx.cpcbAqi > AQI_BAND.SATISFACTORY_MAX) {
-    verdict = shift(verdict, 1);
-    rules.push({
-      id: "exertion",
-      title: "Heavy exertion",
-      detail:
-        "Running and sport raise breathing volume 6–10×, so workouts move indoors one level sooner.",
-      evidence: `Student/athlete persona; ${aqiText} > ${AQI_BAND.SATISFACTORY_MAX}`,
-    });
-  }
-
-  const hourText = `${formatHour(ctx.currentHourIst)} IST`;
-  // "Peak" is relative to the day: on a clean day its dirtiest hours are still fine.
-  const peakMatters = ctx.cpcbAqi > AQI_BAND.SATISFACTORY_MAX;
-  if (
-    peakMatters &&
-    isHourWithin(ctx.currentHourIst, ctx.peakWindow.startHourIst, ctx.peakWindow.endHourIst)
-  ) {
-    verdict = shift(verdict, 1);
-    rules.push({
-      id: "time-of-day",
-      title: "Peak-smog hour right now",
-      detail:
-        "Current hour is inside today's forecast peak-smog window, so advice is one level stricter.",
-      evidence: `${hourText} within peak ${windowWithAqi(ctx.peakWindow)}`,
-    });
-  } else if (
-    isHourWithin(ctx.currentHourIst, ctx.safestWindow.startHourIst, ctx.safestWindow.endHourIst)
-  ) {
-    const floor: Verdict = ctx.cpcbAqi > AQI_BAND.SATISFACTORY_MAX ? "caution" : "go";
-    const relaxed = shift(verdict, -1, floor);
-    if (relaxed !== verdict) {
-      verdict = relaxed;
-      rules.push({
-        id: "time-of-day",
-        title: "Cleanest hour of the day",
-        detail:
-          "Current hour is inside today's safest outdoor window, so advice relaxes one level.",
-        evidence: `${hourText} within safest ${windowWithAqi(ctx.safestWindow)}`,
-      });
+  const rules: FiredRule[] = [
+    {
+      id: "base-aqi",
+      title: "Live AQI band",
+      detail: `${VERDICT_COPY[verdict]} for the general population at this AQI.`,
+      evidence: `${facts.aqiText}; PM2.5 ${ctx.pm25} µg/m³`,
+    },
+  ];
+  for (const applyRule of VERDICT_RULES) {
+    const outcome = applyRule(verdict, facts);
+    if (outcome) {
+      verdict = outcome.verdict;
+      rules.push(outcome.rule);
     }
   }
 
-  if (ctx.persona === "outdoor_worker" && ctx.cpcbAqi > AQI_BAND.SATISFACTORY_MAX) {
-    if (verdict === "avoid") verdict = "limit";
-    rules.push({
-      id: "outdoor-worker",
-      title: "Work cannot be skipped",
-      detail:
-        "Delivery, construction and street-vending shifts continue, so reduce dose instead: 10-minute indoor breaks every hour, hydrate, and swap heavy tasks into the safest window.",
-      evidence: `Outdoor-worker persona; ${aqiText}; safest window ${windowLabel(ctx.safestWindow)}`,
-    });
-  }
-
   const trend = trendFor(ctx);
-  if (trend === "rising") {
-    rules.push({
-      id: "forecast-trend",
-      title: "Air is getting worse",
-      detail: "Finish essential outdoor tasks now — the forecast worsens over the next hours.",
-      evidence: `Next ${FORECAST.TREND_LOOKAHEAD_HOURS} h peak AQI ${ctx.nextHoursMaxAqi} vs now ${ctx.cpcbAqi}`,
-    });
-  } else if (trend === "falling") {
-    rules.push({
-      id: "forecast-trend",
-      title: "Air is improving",
-      detail: `Postpone non-urgent outdoor plans to ${windowLabel(ctx.safestWindow)}.`,
-      evidence: `Next ${FORECAST.TREND_LOOKAHEAD_HOURS} h low AQI ${ctx.nextHoursMinAqi} vs now ${ctx.cpcbAqi}`,
-    });
-  }
-
+  const trendCard = trendRule(trend, facts);
+  if (trendCard) rules.push(trendCard);
   const maskLevel = maskLevelFor(ctx.cpcbAqi, isSensitive);
-  rules.push({
-    id: "mask-level",
-    title: "Mask grade",
-    detail: `${MASK_COPY[maskLevel]}.`,
-    evidence: `${aqiText}${isSensitive ? "; sensitive household" : ""}`,
-  });
-
-  const ventilateNow =
-    ctx.crossVentilationAdvised &&
-    isHourWithin(
-      ctx.currentHourIst,
-      ctx.ventilationWindow.startHourIst,
-      ctx.ventilationWindow.endHourIst,
-    );
-  rules.push({
-    id: "ventilation-now",
-    title: ventilateNow ? "Open windows now" : "Keep windows shut",
-    detail: ventilateNow
-      ? "Outdoor PM2.5 is at today's low: cross-ventilate for 20–30 minutes."
-      : `Ventilate briefly during ${windowLabel(ctx.ventilationWindow)}${ctx.crossVentilationAdvised ? "" : " (10-minute purge only — PM2.5 stays high)"}.`,
-    evidence: `${hourText}; clean window ${windowLabel(ctx.ventilationWindow)}${ctx.ventilationWindow.avgPm25 > 0 ? ` avg PM2.5 ${ctx.ventilationWindow.avgPm25} µg/m³` : ""}`,
-  });
+  const ventilateNow = shouldVentilateNow(ctx);
+  rules.push(maskRule(maskLevel, facts), ventilationRule(ventilateNow, facts));
 
   return {
     outdoorVerdict: verdict,
@@ -300,7 +361,7 @@ export function evaluateDecisions(ctx: DecisionContext): DecisionResult {
     ventilateNow,
     isSensitive,
     trend,
-    headline: `${VERDICT_COPY[verdict]} — ${aqiText} at ${hourText}`,
+    headline: `${VERDICT_COPY[verdict]} — ${facts.aqiText} at ${facts.hourText}`,
     rules,
   };
 }

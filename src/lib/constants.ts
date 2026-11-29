@@ -1,5 +1,6 @@
 /**
- * Single source of truth for tunable numbers used across VayuGuide.
+ * Shared tunable numbers used across VayuGuide (module-specific model coefficients live next to
+ * the model that uses them, e.g. emission factors in `domain/impact.ts`).
  * Grouped by concern so every threshold has a name and a reason.
  */
 
@@ -11,6 +12,16 @@ export const AQI_BAND = {
   POOR_MAX: 300,
   VERY_POOR_MAX: 400,
   SCALE_MAX: 500,
+} as const;
+
+/** Thresholds used by the rule-based advice copy and the decision engine. */
+export const ADVICE_THRESHOLDS = {
+  /** Above this AQI the advice switches to "high smog" wording (CPCB Poor and worse). */
+  HIGH_SMOG_AQI: AQI_BAND.MODERATE_MAX,
+  /** Above this AQI an N95 is advised for everyone (above SATISFACTORY_MAX for sensitive groups). */
+  N95_GENERAL_AQI: 150,
+  /** Highest AQI at which light outdoor play is still suggested by the rule-based chat. */
+  SAFE_PLAY_MAX_AQI: 150,
 } as const;
 
 /** Outbound network limits. */

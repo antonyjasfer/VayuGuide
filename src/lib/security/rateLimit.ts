@@ -1,5 +1,6 @@
 import { RATE_LIMIT } from "@/lib/constants";
 
+/** Outcome of one rate-limit check. */
 export interface RateLimitResult {
   allowed: boolean;
   remaining: number;
@@ -28,7 +29,11 @@ export class SlidingWindowRateLimiter {
   }
 
   /**
-   * Checks and records a request for the given client identifier.
+   * Checks a request for the client and records it only when allowed (rejected requests do not
+   * extend the window).
+   * @param clientKey Client identifier from {@link getClientIdentifier}.
+   * @param now Clock override for tests.
+   * @returns Whether the request is allowed, the remaining budget and the Retry-After seconds.
    */
   check(clientKey: string, now: number = Date.now()): RateLimitResult {
     const windowStart = now - this.windowMs;

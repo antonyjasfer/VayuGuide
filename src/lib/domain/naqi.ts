@@ -132,7 +132,7 @@ const CATEGORY_TABLE: ReadonlyArray<CategoryMetadata & { readonly maxAqi: number
     category: "Poor",
     healthStatement:
       "Breathing discomfort to most people on prolonged exposure; shift strenuous workouts indoors.",
-    maskGuidance: "Fitted N95 mask required outdoors (>200 AQI threshold).",
+    maskGuidance: "Fitted N95 mask required outdoors.",
   },
   {
     maxAqi: AQI_BAND.VERY_POOR_MAX,

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { NETWORK } from "@/lib/constants";
+import { INPUT_LIMITS, NETWORK } from "@/lib/constants";
 import { readJsonBody } from "@/lib/http/body";
 import {
   API_NO_STORE_HEADERS,
@@ -29,7 +29,10 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   const parsed = chatRequestSchema.safeParse(body.data);
   if (!parsed.success) {
-    return jsonError(400, "Please enter a valid question (1-500 characters).");
+    return jsonError(
+      400,
+      `Please enter a valid question (1-${INPUT_LIMITS.QUESTION_MAX_CHARS} characters).`,
+    );
   }
 
   try {

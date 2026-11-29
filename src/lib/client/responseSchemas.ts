@@ -1,22 +1,23 @@
 /**
  * Browser-side response validators built on `zod/mini` (tree-shakable, a fraction of full
- * zod's bundle). `satisfies` guarantees each schema's output fits the server type; it does
- * not catch a server type that grows (new enum member or field), so update both together.
+ * zod's bundle). Enum members come from the shared tuples in `@/lib/domain/types`, and
+ * `satisfies` guarantees each schema's output fits the server type.
  */
 import * as z from "zod/mini";
-import type { AqiSnapshot, GeocodeLocation } from "@/lib/domain/types";
+import {
+  BUDGET_TIERS,
+  CPCB_CATEGORIES,
+  ENGINES,
+  POLLUTANT_IDS,
+  ROUTINE_PERIODS,
+  type AqiSnapshot,
+  type GeocodeLocation,
+} from "@/lib/domain/types";
 import type { ChatResponsePayload, RecommendationsResponsePayload } from "@/lib/schemas";
 
-const category = z.enum(["Good", "Satisfactory", "Moderate", "Poor", "Very Poor", "Severe"]);
-const pollutantId = z.enum([
-  "pm2_5",
-  "pm10",
-  "nitrogen_dioxide",
-  "sulphur_dioxide",
-  "carbon_monoxide",
-  "ozone",
-]);
-const engine = z.enum(["gemini", "rules", "fallback"]);
+const category = z.enum(CPCB_CATEGORIES);
+const pollutantId = z.enum(POLLUTANT_IDS);
+const engine = z.enum(ENGINES);
 const hour = z.number().check(z.int(), z.minimum(0), z.maximum(23));
 const nullableNumber = z.nullable(z.number());
 
@@ -96,7 +97,9 @@ const geocodeLocation = z.object({
 }) satisfies z.ZodMiniType<GeocodeLocation>;
 
 /** Validates /api/geocode responses. */
-export const geocodeResponseSchema = z.object({ results: z.array(geocodeLocation) });
+export const geocodeResponseSchema = z.object({
+  results: z.array(geocodeLocation),
+}) satisfies z.ZodMiniType<{ results: GeocodeLocation[] }>;
 
 const text = z.string().check(z.minLength(1));
 
@@ -108,7 +111,7 @@ export const recommendationsResponseClientSchema = z.object({
     headline: text,
     routine: z.array(
       z.object({
-        period: z.enum(["Morning", "Afternoon", "Evening"]),
+        period: z.enum(ROUTINE_PERIODS),
         timeWindow: text,
         actionTitle: text,
         guidance: text,
@@ -122,7 +125,7 @@ export const recommendationsResponseClientSchema = z.object({
       hacks: z.array(
         z.object({
           title: text,
-          budgetTier: z.enum(["Zero Cost", "Low Cost (< ₹1,500)", "HEPA / Appliance"]),
+          budgetTier: z.enum(BUDGET_TIERS),
           action: text,
           whyThisMatters: text,
         }),

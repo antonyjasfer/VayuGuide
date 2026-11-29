@@ -28,7 +28,10 @@ export async function GET(request: Request): Promise<NextResponse> {
 
   const parsed = geocodeQuerySchema.safeParse(new URL(request.url).searchParams.get("q") ?? "");
   if (!parsed.success) {
-    return jsonError(400, "Please provide a valid Indian city name (2-80 characters).");
+    return jsonError(
+      400,
+      `Please provide a valid Indian city name (${INPUT_LIMITS.CITY_QUERY_MIN_CHARS}-${INPUT_LIMITS.CITY_QUERY_MAX_CHARS} characters).`,
+    );
   }
 
   try {

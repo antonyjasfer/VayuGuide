@@ -1,3 +1,4 @@
+import { GEMINI } from "@/lib/constants";
 import { z } from "zod";
 
 const serverEnvSchema = z.object({
@@ -10,7 +11,7 @@ const serverEnvSchema = z.object({
     .string()
     .trim()
     .optional()
-    .transform((val) => (val && val.length > 0 ? val : "gemini-2.5-flash")),
+    .transform((val) => (val && val.length > 0 ? val : GEMINI.DEFAULT_MODEL)),
   AI_BASE_URL: z
     .string()
     .trim()
@@ -21,6 +22,7 @@ const serverEnvSchema = z.object({
     }),
 });
 
+/** Validated server-only configuration. */
 export interface ServerEnv {
   readonly geminiApiKey: string | undefined;
   readonly geminiModel: string;
@@ -28,7 +30,8 @@ export interface ServerEnv {
 }
 
 /**
- * Reads and validates server-only environment variables.
+ * Reads and validates server-only environment variables. An invalid configuration (for example
+ * a non-HTTPS `AI_BASE_URL`) falls back to rules-only mode with no key, which is logged.
  * Never call from client components; throws if invoked in a browser context.
  */
 export function getServerEnv(): ServerEnv {
@@ -44,7 +47,7 @@ export function getServerEnv(): ServerEnv {
   if (!parsed.success) {
     return {
       geminiApiKey: undefined,
-      geminiModel: "gemini-2.5-flash",
+      geminiModel: GEMINI.DEFAULT_MODEL,
       aiBaseUrl: undefined,
     };
   }

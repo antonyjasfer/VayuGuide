@@ -197,9 +197,10 @@ function parsePlan(raw: string): RecommendationsResponsePayload["plan"] | undefi
 
 /**
  * Generates a personalised advisory plan. Order of preference:
- * 1. clean air (AQI ≤ 50) → deterministic plan, Gemini skipped (`engine: "rules"`);
- * 2. Gemini with schema-constrained JSON, grounded in live data and the decision engine;
- * 3. deterministic fallback when no key is set, or the model times out / returns invalid output.
+ * 1. no key configured → deterministic plan (`engine: "fallback"`);
+ * 2. clean air (AQI ≤ 50) → deterministic plan, Gemini skipped (`engine: "rules"`);
+ * 3. Gemini with schema-constrained JSON, grounded in live data and the decision engine; on a
+ *    timeout, invalid output or a leaked prompt canary → deterministic plan (`engine: "fallback"`).
  * @param aqi Validated live AQI context.
  * @param profile Validated household profile.
  */
@@ -241,7 +242,7 @@ const CLOCK_TIME = /\d\s*(am|pm)\b/i;
 
 /**
  * Answers simple "mask?" / "safe right now?" questions straight from the decision engine.
- * Returns undefined when the question needs open-ended reasoning (or is not in English).
+ * Returns undefined when the question needs open-ended reasoning, mentions a clock time, or the profile language is not English.
  */
 function answerFromRules(
   question: string,

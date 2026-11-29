@@ -1,5 +1,16 @@
 import { z } from "zod";
 import { INPUT_LIMITS } from "@/lib/constants";
+import {
+  BUDGET_TIERS,
+  COMMUTE_MODES,
+  CPCB_CATEGORIES,
+  ENGINES,
+  LANGUAGES,
+  PERSONA_IDS,
+  PURIFIER_STATUSES,
+  ROUTINE_PERIODS,
+  SENSITIVITIES,
+} from "@/lib/domain/types";
 import { getCategoryMetadata } from "@/lib/domain/naqi";
 import { sanitizeUserText } from "@/lib/security/sanitize";
 
@@ -12,30 +23,17 @@ function cleanText(maxChars: number) {
     .pipe(z.string().min(1));
 }
 
-export const personaIdSchema = z.enum([
-  "family",
-  "commuter",
-  "senior",
-  "student",
-  "community",
-  "outdoor_worker",
-]);
+const personaIdSchema = z.enum(PERSONA_IDS);
 
-export const commuteModeSchema = z.enum([
-  "car",
-  "two_wheeler",
-  "transit",
-  "auto_cab",
-  "walk_cycle",
-  "wfh",
-]);
+const commuteModeSchema = z.enum(COMMUTE_MODES);
 
-export const purifierStatusSchema = z.enum(["none", "hepa", "diy"]);
+const purifierStatusSchema = z.enum(PURIFIER_STATUSES);
 
-export const sensitivitySchema = z.enum(["none", "asthma", "elderly_child"]);
+const sensitivitySchema = z.enum(SENSITIVITIES);
 
-export const languagePreferenceSchema = z.enum(["en", "hi"]);
+const languagePreferenceSchema = z.enum(LANGUAGES);
 
+/** Household profile accepted by the API. */
 export const userProfileSchema = z.object({
   persona: personaIdSchema,
   commuteMode: commuteModeSchema,
@@ -45,15 +43,9 @@ export const userProfileSchema = z.object({
   language: languagePreferenceSchema,
 });
 
-export const cpcbCategorySchema = z.enum([
-  "Good",
-  "Satisfactory",
-  "Moderate",
-  "Poor",
-  "Very Poor",
-  "Severe",
-]);
+const cpcbCategorySchema = z.enum(CPCB_CATEGORIES);
 
+/** Live AQI context the browser sends with advisory and chat requests (category must match the AQI). */
 export const aqiContextSchema = z
   .object({
     city: z.string().trim().min(1).max(120),
@@ -71,7 +63,7 @@ export const aqiContextSchema = z
     peakSmogWindow: z.string().trim().min(1).max(60),
     crossVentilationAdvised: z.boolean(),
     fetchedAtIst: z.string().trim().min(1).max(80),
-    /** Highest / lowest CPCB AQI over the next 6 forecast hours (drives the trend rule). */
+    /** Highest / lowest CPCB AQI over the next `FORECAST.TREND_LOOKAHEAD_HOURS` forecast hours (drives the trend rule). */
     nextHoursMaxAqi: z.number().min(0).max(500).optional(),
     nextHoursMinAqi: z.number().min(0).max(500).optional(),
   })
@@ -80,13 +72,14 @@ export const aqiContextSchema = z
     path: ["category"],
   });
 
+/** Body of `POST /api/recommendations`. */
 export const recommendationsRequestSchema = z.object({
   aqiContext: aqiContextSchema,
   profile: userProfileSchema,
 });
 
-export const routineSlotSchema = z.object({
-  period: z.enum(["Morning", "Afternoon", "Evening"]),
+const routineSlotSchema = z.object({
+  period: z.enum(ROUTINE_PERIODS),
   timeWindow: z.string().min(1).max(80),
   actionTitle: z.string().min(1).max(140),
   guidance: z.string().min(1).max(500),
@@ -94,20 +87,21 @@ export const routineSlotSchema = z.object({
   whyThisMatters: z.string().min(1).max(400),
 });
 
-export const iaqHackSchema = z.object({
+const iaqHackSchema = z.object({
   title: z.string().min(1).max(120),
-  budgetTier: z.enum(["Zero Cost", "Low Cost (< ₹1,500)", "HEPA / Appliance"]),
+  budgetTier: z.enum(BUDGET_TIERS),
   action: z.string().min(1).max(450),
   whyThisMatters: z.string().min(1).max(350),
 });
 
-export const sustainableAlternativeSchema = z.object({
+const sustainableAlternativeSchema = z.object({
   title: z.string().min(1).max(120),
   swapAction: z.string().min(1).max(400),
   whyThisMatters: z.string().min(1).max(350),
   estimatedImpactNote: z.string().min(1).max(200),
 });
 
+/** Structured advisory plan (also sent to Gemini as the response schema). */
 export const advisoryPlanSchema = z.object({
   headline: z.string().min(1).max(200),
   routine: z.array(routineSlotSchema).length(3),
@@ -120,19 +114,21 @@ export const advisoryPlanSchema = z.object({
 });
 
 /** Which engine produced an answer: Gemini, decision rules (Gemini skipped), or fallback. */
-export const engineSchema = z.enum(["gemini", "rules", "fallback"]);
+const engineSchema = z.enum(ENGINES);
 
+/** Response of `POST /api/recommendations`. */
 export const recommendationsResponseSchema = z.object({
   engine: engineSchema,
   engineBadge: z.string().min(1).max(120),
   plan: advisoryPlanSchema,
 });
 
-export const chatMessageSchema = z.object({
+const chatMessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
   content: cleanText(INPUT_LIMITS.HISTORY_MESSAGE_MAX_CHARS),
 });
 
+/** Body of `POST /api/chat` (question and history are sanitised). */
 export const chatRequestSchema = z.object({
   question: cleanText(INPUT_LIMITS.QUESTION_MAX_CHARS),
   history: z.array(chatMessageSchema).max(INPUT_LIMITS.HISTORY_MAX_TURNS).default([]),
@@ -140,14 +136,18 @@ export const chatRequestSchema = z.object({
   profile: userProfileSchema,
 });
 
+/** Response of `POST /api/chat`. */
 export const chatResponseSchema = z.object({
   engine: engineSchema,
   engineBadge: z.string().min(1).max(120),
   answer: z.string().min(1).max(2500),
 });
 
-export type Engine = z.infer<typeof engineSchema>;
+/** Type of {@link aqiContextSchema}. */
 export type AqiContextInput = z.infer<typeof aqiContextSchema>;
+/** Type of {@link advisoryPlanSchema}. */
 export type AdvisoryPlan = z.infer<typeof advisoryPlanSchema>;
+/** Type of {@link recommendationsResponseSchema}. */
 export type RecommendationsResponsePayload = z.infer<typeof recommendationsResponseSchema>;
+/** Type of {@link chatResponseSchema}. */
 export type ChatResponsePayload = z.infer<typeof chatResponseSchema>;

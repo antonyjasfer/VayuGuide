@@ -1,4 +1,4 @@
-import { AQI_BAND } from "@/lib/constants";
+import { ADVICE_THRESHOLDS, AQI_BAND } from "@/lib/constants";
 import type { AqiSnapshot, CommuteMode, PurifierStatus, UserProfile } from "./types";
 
 /** Daily inhaled-PM2.5 comparison between a baseline day and a VayuGuide-optimised day. */
@@ -60,18 +60,24 @@ const FALLBACK_AMBIENT_PM25 = 45;
 const SAFEST_TO_AMBIENT_RATIO = 0.78;
 const PEAK_TO_AMBIENT_RATIO = 1.25;
 const MAX_REPORTED_REDUCTION_PERCENT = 95;
-const MAX_DISTANCE_KM = 120;
+/** Emission factors are calibrated for urban commutes; longer daily distances are capped here. */
+const EMISSION_MODEL_MAX_DISTANCE_KM = 120;
 const TRANSIT_SWAP_DAYS_PER_WEEK = 3;
 const ERRAND_KM_PER_WEEK = { transit: 4, zeroTailpipe: 6 } as const;
 /** Share of a transit rider's km assumed replaced by walking feeder trips (5 days). */
 const TRANSIT_FEEDER_SHARE = 0.2;
 const WORK_DAYS_PER_WEEK = 5;
 const GRAMS_PER_KG = 1000;
-const MASK_THRESHOLD = { light: 100, n95: 150, n99: AQI_BAND.POOR_MAX } as const;
+const MASK_THRESHOLD = {
+  light: AQI_BAND.SATISFACTORY_MAX,
+  n95: ADVICE_THRESHOLDS.N95_GENERAL_AQI,
+  n99: AQI_BAND.POOR_MAX,
+} as const;
 
 /**
  * Respirator filtration efficiency assumed for the AQI: N99 above 300, N95 above 150,
- * cloth/surgical above 100, otherwise negligible.
+ * cloth/surgical above 100, otherwise 10 % (loose cloth). Household sensitivity is handled by the
+ * exposure weighting, not here.
  * @param cpcbAqi Current CPCB AQI.
  */
 export function maskFiltrationFor(cpcbAqi: number): number {
@@ -103,7 +109,7 @@ function round2(value: number): number {
 }
 
 function emissionsFor(profile: UserProfile): EmissionImpactMetrics {
-  const distanceKm = Math.max(0, Math.min(MAX_DISTANCE_KM, profile.dailyDistanceKm));
+  const distanceKm = Math.max(0, Math.min(EMISSION_MODEL_MAX_DISTANCE_KM, profile.dailyDistanceKm));
   const mode = profile.commuteMode;
   const co2PerKm = COMMUTE_CO2_G_PER_KM[mode];
   const pmPerKm = COMMUTE_PM25_G_PER_KM[mode];
