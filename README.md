@@ -72,17 +72,22 @@ validated request before prompting Gemini, so a client can never inject its own 
 
 ```
 src/
-  app/                 Thin route handlers (validate → rate-limit → call service → respond)
+  app/                   Thin route handlers (validate → rate-limit → call service → respond)
     api/aqi | geocode | recommendations | chat | health
-  proxy.ts             Per-request nonce CSP (Next 16 proxy)
-  components/          Client UI (DecisionPanel, AqiOverview, AdvisoryTabs, AiChatPanel, …)
-  hooks/               useLiveAqi, useAdvisoryPlan (abortable, response-validated)
+  proxy.ts               Per-request nonce CSP (Next 16 proxy)
+  components/            Containers (DecisionPanel, AqiOverview, AdvisoryTabs, AiChatPanel, …)
+    advisory/ chart/ chat/ location/ overview/ layout/   Focused presentational parts
+  hooks/                 useWorkspace, useLiveAqi, useAdvisoryPlan, useChatSession,
+                         useCitySearch, useGeolocation (abortable, response-validated)
   lib/
-    constants.ts       Every threshold, TTL, limit and timeout in one place
-    domain/            Pure logic: naqi, windows, time, decisions, impact, advisor
-    services/          http (allowlist/timeout/dedupe), openMeteo, gemini, prompts, grounding, advisory
-    http/              Body-size-limited JSON, rate-limit / error helpers
-    client/            Typed fetch wrapper + zod/mini response schemas
+    constants.ts         Every threshold, TTL, limit and timeout in one place
+    log.ts               Structured JSON logger (whitelisted fields; no keys, prompts, user text or IPs)
+    domain/              Pure logic: naqi, windows, time, decisions (ordered rule table), impact,
+      advisor/           plan, morning, chat (rule-based fallback engine)
+    services/            http (allowlist/timeout/dedupe), openMeteo, gemini, prompts, grounding, advisory
+    http/                Body-size-limited JSON; 4xx / 500 (own bug) / 502·504 (upstream) mapping
+    client/              Typed fetch wrapper, zod/mini response schemas, chart geometry
+tests/                   Mirrors src/: lib/, app/api/, components/ (+ golden-output digests)
 ```
 
 **Presets (1 click):** Delhi family with young kids · Mumbai car commuter · Kolkata senior
