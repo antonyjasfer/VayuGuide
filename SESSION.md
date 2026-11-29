@@ -116,18 +116,19 @@ Out of scope (would change API contracts / wire format — hard rule 2): discrim
 
 ## Final attempt — AFTER (2026-11-29)
 
-| Metric | Before | After |
-|---|---|---|
-| Tests | 300 / 37 files | 333 / 42 files |
-| Coverage (stmt/branch/func/line) | 98.67 / 94.39 / 97.05 / 98.67 | 98.72 / 95.12 / 97.29 / 98.72 |
-| ESLint (`--max-warnings 0`) | 0 (basic rules) | 0 with complexity/cognitive/depth/size/return-type rules at **error**, 0 disables |
-| `npm audit --omit=dev` | 0 | 0 |
-| Branches | main | main only |
-| Repo size | ~3.4 MiB | ~3.4 MiB; 0 node_modules/.next/coverage/.env files tracked |
+| Metric                           | Before                        | After                                                                             |
+| -------------------------------- | ----------------------------- | --------------------------------------------------------------------------------- |
+| Tests                            | 300 / 37 files                | 333 / 42 files                                                                    |
+| Coverage (stmt/branch/func/line) | 98.67 / 94.39 / 97.05 / 98.67 | 98.72 / 95.12 / 97.29 / 98.72                                                     |
+| ESLint (`--max-warnings 0`)      | 0 (basic rules)               | 0 with complexity/cognitive/depth/size/return-type rules at **error**, 0 disables |
+| `npm audit --omit=dev`           | 0                             | 0                                                                                 |
+| Branches                         | main                          | main only                                                                         |
+| Repo size                        | ~3.4 MiB                      | ~3.4 MiB; 0 node_modules/.next/coverage/.env files tracked                        |
 
 Commits (main): 0ae4d3e findings doc · 58aee91 domain rule tables/enums/constants/TSDoc · 1271f10 UI split + lint at error · b6fe133 logger + 500/502 mapping · 4031e6f tests mirror src · 75517a1 readonly types · 509b68c README tree · 70be731 security.txt + server/client boundary test · 71341da a11y fixes · (this) chip-clears-input regression fix + README metrics.
 
 Decisions:
+
 - Finding 12 (eslint-config-next 16): attempted; flat-config switch worked but new React Compiler rules (`react-hooks/set-state-in-effect`) flag 2 errors in data-fetching hooks → reverted per instruction.
 - `server-only` package not added (would be a runtime dep); enforced by a boundary test instead.
 - /api/health `aiMode` field left unchanged (API shape).
