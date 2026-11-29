@@ -58,6 +58,9 @@ export const TIMING = {
   /** Wait for a pause in profile edits before requesting a new plan (one Gemini call, not one per keystroke). */
   ADVISORY_DEBOUNCE_MS: 400,
   SEARCH_DEBOUNCE_MS: 300,
+  /** Browser geolocation: give up after this long, accept a cached fix up to this old. */
+  GPS_TIMEOUT_MS: 8_000,
+  GPS_MAX_AGE_MS: 300_000,
 } as const;
 
 /** Per-IP sliding-window rate limits (requests per window). */

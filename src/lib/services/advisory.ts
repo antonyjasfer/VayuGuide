@@ -1,11 +1,11 @@
-import { CACHE } from "@/lib/constants";
 import { TTLCache } from "@/lib/cache/ttlCache";
-import { getServerEnv } from "@/lib/env";
+import { CACHE } from "@/lib/constants";
 import { getIstHour } from "@/lib/domain/time";
 import type { UserProfile } from "@/lib/domain/types";
+import { getServerEnv } from "@/lib/env";
 import type { AqiContextInput, RecommendationsResponsePayload } from "@/lib/schemas";
-import { dedupeInFlight } from "./http";
 import { generateRecommendations } from "./gemini";
+import { dedupeInFlight } from "./http";
 
 const advisoryCache = new TTLCache<RecommendationsResponsePayload>(
   CACHE.ADVISORY_MAX_ENTRIES,

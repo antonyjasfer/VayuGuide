@@ -1,5 +1,5 @@
-import { GEMINI } from "@/lib/constants";
 import { z } from "zod";
+import { GEMINI } from "@/lib/constants";
 
 const serverEnvSchema = z.object({
   GEMINI_API_KEY: z

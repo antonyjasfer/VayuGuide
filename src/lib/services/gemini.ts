@@ -5,13 +5,13 @@ import { generateFallbackAdvisoryPlan, generateFallbackChatAnswer } from "@/lib/
 import { MASK_COPY, VERDICT_COPY, type DecisionResult } from "@/lib/domain/decisions";
 import type { UserProfile } from "@/lib/domain/types";
 import { getServerEnv, type ServerEnv } from "@/lib/env";
-import { sanitizeMultilineText, sanitizeUserText } from "@/lib/security/sanitize";
 import {
   advisoryPlanSchema,
   type AqiContextInput,
   type ChatResponsePayload,
   type RecommendationsResponsePayload,
 } from "@/lib/schemas";
+import { sanitizeMultilineText, sanitizeUserText } from "@/lib/security/sanitize";
 import { decideFromContext } from "./grounding";
 import { buildAdvisoryPrompt, buildChatPrompt, PROMPT_CANARY, type PromptTurn } from "./prompts";
 

@@ -1,5 +1,5 @@
-import type { z } from "zod";
 import { ALLOWED_UPSTREAM_HOSTS, NETWORK } from "@/lib/constants";
+import type { z } from "zod";
 
 /** Why an upstream call failed; routes map each kind to a generic client message. */
 export type UpstreamErrorKind = "blocked" | "timeout" | "http" | "invalid" | "network";
@@ -38,7 +38,7 @@ function isTimeout(error: unknown): boolean {
  * Throws unless the URL is HTTPS and its host is on the upstream allowlist (SSRF guard).
  * @param url Destination URL.
  */
-export function assertAllowedUpstream(url: URL): void {
+function assertAllowedUpstream(url: URL): void {
   if (url.protocol !== "https:" || !ALLOWED_UPSTREAM_HOSTS.has(url.hostname)) {
     throw new UpstreamError("blocked", `Blocked upstream host ${url.hostname}`);
   }

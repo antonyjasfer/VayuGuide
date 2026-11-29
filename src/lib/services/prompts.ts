@@ -1,8 +1,8 @@
 import { INPUT_LIMITS } from "@/lib/constants";
 import { MASK_COPY, VERDICT_COPY, type DecisionResult } from "@/lib/domain/decisions";
 import type { UserProfile } from "@/lib/domain/types";
-import { sanitizeForPrompt } from "@/lib/security/sanitize";
 import type { AqiContextInput } from "@/lib/schemas";
+import { sanitizeForPrompt } from "@/lib/security/sanitize";
 
 /**
  * Per-process random marker embedded in system instructions. If it ever appears in model output the

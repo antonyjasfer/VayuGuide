@@ -1,15 +1,16 @@
 import { z } from "zod";
-import { CACHE, FORECAST, IST_OFFSET_SUFFIX, IST_TIME_ZONE } from "@/lib/constants";
 import { TTLCache } from "@/lib/cache/ttlCache";
+import { CACHE, FORECAST, IST_OFFSET_SUFFIX, IST_TIME_ZONE } from "@/lib/constants";
 import { computeCpcbNaqi } from "@/lib/domain/naqi";
 import { formatIstTimestamp, getIstHourInfo } from "@/lib/domain/time";
-import { analyzeHourlyWindows } from "@/lib/domain/windows";
 import type {
   AqiSnapshot,
   GeocodeLocation,
   HourlyAqiPoint,
+  PollutantId,
   PollutantReadings,
 } from "@/lib/domain/types";
+import { analyzeHourlyWindows } from "@/lib/domain/windows";
 import { dedupeInFlight, fetchJson } from "./http";
 
 const AQI_ENDPOINT = "https://air-quality-api.open-meteo.com/v1/air-quality";
@@ -85,13 +86,14 @@ export interface AqiQuery {
 }
 
 function readingsAt(series: OpenMeteoAqi["hourly"], index: number): PollutantReadings {
+  const at = (id: PollutantId): number | null => series[id]?.[index] ?? null;
   return {
-    pm2_5: series.pm2_5?.[index] ?? null,
-    pm10: series.pm10?.[index] ?? null,
-    nitrogen_dioxide: series.nitrogen_dioxide?.[index] ?? null,
-    sulphur_dioxide: series.sulphur_dioxide?.[index] ?? null,
-    carbon_monoxide: series.carbon_monoxide?.[index] ?? null,
-    ozone: series.ozone?.[index] ?? null,
+    pm2_5: at("pm2_5"),
+    pm10: at("pm10"),
+    nitrogen_dioxide: at("nitrogen_dioxide"),
+    sulphur_dioxide: at("sulphur_dioxide"),
+    carbon_monoxide: at("carbon_monoxide"),
+    ozone: at("ozone"),
   };
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
 import { AlertTriangle, RotateCcw } from "lucide-react";
+import React from "react";
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;

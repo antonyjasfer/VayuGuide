@@ -10,7 +10,6 @@ import {
   Minus,
   Wind,
 } from "lucide-react";
-import type { ReactNode } from "react";
 import {
   MASK_COPY,
   VERDICT_COPY,
@@ -18,6 +17,7 @@ import {
   type Trend,
   type Verdict,
 } from "@/lib/domain/decisions";
+import type { JSX, ReactNode } from "react";
 
 interface DecisionPanelProps {
   decision: DecisionResult | null;
@@ -59,11 +59,93 @@ const TREND_COPY: Readonly<Record<Trend, { text: string; icon: ReactNode }>> = {
   },
 };
 
+const FACT_CLASSES =
+  "flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900";
+
+/** Verdict, mask grade, ventilation and trend — each as icon + text. */
+function VerdictSummary({ decision }: { decision: DecisionResult }): JSX.Element {
+  const verdict = VERDICT_STYLE[decision.outdoorVerdict];
+  const trend = TREND_COPY[decision.trend];
+  return (
+    <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-4">
+      <p
+        className={`flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-semibold md:col-span-1 ${verdict.classes}`}
+      >
+        {verdict.icon}
+        <span>{VERDICT_COPY[decision.outdoorVerdict]}</span>
+      </p>
+      <p className={FACT_CLASSES}>
+        <Shield className="h-4 w-4 shrink-0 text-slate-700" aria-hidden="true" />
+        <span>{MASK_COPY[decision.maskLevel]}</span>
+      </p>
+      <p className={FACT_CLASSES}>
+        <Wind className="h-4 w-4 shrink-0 text-slate-700" aria-hidden="true" />
+        <span>{decision.ventilateNow ? "Open windows now" : "Keep windows shut"}</span>
+      </p>
+      <p className={FACT_CLASSES}>
+        {trend.icon}
+        <span>{trend.text}</span>
+      </p>
+    </div>
+  );
+}
+
+/** Every rule that fired, with the live data behind it. */
+function RuleList({ rules }: { rules: DecisionResult["rules"] }): JSX.Element {
+  return (
+    <>
+      <h3 id="decision-why-heading" className="mt-5 text-sm font-semibold text-slate-900">
+        Why this recommendation
+      </h3>
+      <ol aria-labelledby="decision-why-heading" className="mt-2 space-y-2">
+        {rules.map((rule) => (
+          <li
+            key={rule.id}
+            className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5"
+          >
+            <p className="text-sm font-semibold text-slate-900">{rule.title}</p>
+            <p className="mt-0.5 text-sm text-slate-700">{rule.detail}</p>
+            <p className="mt-1 text-xs text-slate-700">
+              <span className="font-semibold text-slate-900">Data:</span> {rule.evidence}
+            </p>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+function DecisionBody({ decision, dataAvailable }: Required<DecisionPanelProps>): JSX.Element {
+  if (!dataAvailable) {
+    return (
+      <p className="mt-2 text-sm font-medium text-slate-900">
+        Live readings are unavailable for this location right now, so VayuGuide will not guess a
+        verdict. Treat air quality as unknown, follow official CPCB/SAFAR advisories, and refresh
+        shortly.
+      </p>
+    );
+  }
+  if (!decision) {
+    return (
+      <p className="mt-2 text-sm text-slate-700">
+        Waiting for live AQI to evaluate your situation…
+      </p>
+    );
+  }
+  return (
+    <>
+      <p className="mt-0.5 text-sm text-slate-700">{decision.headline}</p>
+      <VerdictSummary decision={decision} />
+      <RuleList rules={decision.rules} />
+    </>
+  );
+}
+
 /**
  * "Right now" verdict from the decision engine plus a transparent list of every rule that
  * fired and the live data behind it. Status is always conveyed by icon + text, not colour.
  */
-export function DecisionPanel({ decision, dataAvailable = true }: DecisionPanelProps) {
+export function DecisionPanel({ decision, dataAvailable = true }: DecisionPanelProps): JSX.Element {
   return (
     <section
       aria-labelledby="decision-heading"
@@ -75,60 +157,7 @@ export function DecisionPanel({ decision, dataAvailable = true }: DecisionPanelP
           Right now for your household
         </h2>
       </div>
-
-      {!dataAvailable ? (
-        <p className="mt-2 text-sm font-medium text-slate-900">
-          Live readings are unavailable for this location right now, so VayuGuide will not guess a
-          verdict. Treat air quality as unknown, follow official CPCB/SAFAR advisories, and refresh
-          shortly.
-        </p>
-      ) : decision ? (
-        <>
-          <p className="mt-0.5 text-sm text-slate-700">{decision.headline}</p>
-          <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-4">
-            <p
-              className={`flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-semibold md:col-span-1 ${VERDICT_STYLE[decision.outdoorVerdict].classes}`}
-            >
-              {VERDICT_STYLE[decision.outdoorVerdict].icon}
-              <span>{VERDICT_COPY[decision.outdoorVerdict]}</span>
-            </p>
-            <p className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900">
-              <Shield className="h-4 w-4 shrink-0 text-slate-700" aria-hidden="true" />
-              <span>{MASK_COPY[decision.maskLevel]}</span>
-            </p>
-            <p className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900">
-              <Wind className="h-4 w-4 shrink-0 text-slate-700" aria-hidden="true" />
-              <span>{decision.ventilateNow ? "Open windows now" : "Keep windows shut"}</span>
-            </p>
-            <p className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900">
-              {TREND_COPY[decision.trend].icon}
-              <span>{TREND_COPY[decision.trend].text}</span>
-            </p>
-          </div>
-
-          <h3 id="decision-why-heading" className="mt-5 text-sm font-semibold text-slate-900">
-            Why this recommendation
-          </h3>
-          <ol aria-labelledby="decision-why-heading" className="mt-2 space-y-2">
-            {decision.rules.map((rule) => (
-              <li
-                key={rule.id}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5"
-              >
-                <p className="text-sm font-semibold text-slate-900">{rule.title}</p>
-                <p className="mt-0.5 text-sm text-slate-700">{rule.detail}</p>
-                <p className="mt-1 text-xs text-slate-700">
-                  <span className="font-semibold text-slate-900">Data:</span> {rule.evidence}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </>
-      ) : (
-        <p className="mt-2 text-sm text-slate-700">
-          Waiting for live AQI to evaluate your situation…
-        </p>
-      )}
+      <DecisionBody decision={decision} dataAvailable={dataAvailable} />
     </section>
   );
 }

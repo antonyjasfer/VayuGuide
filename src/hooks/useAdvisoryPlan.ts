@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { requestJson } from "@/lib/client/api";
+import { recommendationsResponseClientSchema } from "@/lib/client/responseSchemas";
 import { TIMING } from "@/lib/constants";
 import type { UserProfile } from "@/lib/domain/types";
-import { recommendationsResponseClientSchema } from "@/lib/client/responseSchemas";
 import type { AqiContextInput, RecommendationsResponsePayload } from "@/lib/schemas";
 
 /** State exposed by {@link useAdvisoryPlan}. */

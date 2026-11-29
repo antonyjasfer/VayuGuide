@@ -1,6 +1,7 @@
 import { dirname } from "path";
 import { fileURLToPath } from "url";
 import { FlatCompat } from "@eslint/eslintrc";
+import sonarjs from "eslint-plugin-sonarjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -8,6 +9,9 @@ const __dirname = dirname(__filename);
 const compat = new FlatCompat({
   baseDirectory: __dirname,
 });
+
+/** Maintainability budget for application code (tests are exempt from size/complexity limits). */
+const QUALITY = "error";
 
 const eslintConfig = [
   {
@@ -36,5 +40,30 @@ const eslintConfig = [
     },
   },
 ];
+
+eslintConfig.push({
+  files: ["src/**/*.{ts,tsx}"],
+  plugins: { sonarjs },
+  rules: {
+    complexity: [QUALITY, 10],
+    "max-depth": [QUALITY, 3],
+    "max-lines-per-function": [QUALITY, { max: 50, skipBlankLines: true, skipComments: true }],
+    "sonarjs/cognitive-complexity": [QUALITY, 15],
+    "sonarjs/no-nested-conditional": QUALITY,
+    "sonarjs/no-identical-functions": QUALITY,
+    "sonarjs/no-collapsible-if": QUALITY,
+    "sonarjs/prefer-immediate-return": QUALITY,
+    "@typescript-eslint/explicit-module-boundary-types": QUALITY,
+    "import/order": [
+      QUALITY,
+      {
+        groups: ["builtin", "external", "internal", ["parent", "sibling", "index"], "type"],
+        pathGroups: [{ pattern: "@/**", group: "internal" }],
+        "newlines-between": "never",
+        alphabetize: { order: "asc", caseInsensitive: true },
+      },
+    ],
+  },
+});
 
 export default eslintConfig;

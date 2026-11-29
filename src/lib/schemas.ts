@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { INPUT_LIMITS } from "@/lib/constants";
+import { getCategoryMetadata } from "@/lib/domain/naqi";
 import {
   BUDGET_TIERS,
   COMMUTE_MODES,
@@ -11,7 +12,6 @@ import {
   ROUTINE_PERIODS,
   SENSITIVITIES,
 } from "@/lib/domain/types";
-import { getCategoryMetadata } from "@/lib/domain/naqi";
 import { sanitizeUserText } from "@/lib/security/sanitize";
 
 /** String that is length-capped, stripped of control characters, then required non-empty. */

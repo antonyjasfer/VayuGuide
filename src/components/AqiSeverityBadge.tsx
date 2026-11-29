@@ -7,13 +7,14 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { CpcbCategory } from "@/lib/domain/types";
+import type { JSX } from "react";
 
 interface AqiSeverityBadgeProps {
   aqi: number;
   category: CpcbCategory;
 }
 
-function renderCategoryIcon(category: CpcbCategory) {
+function renderCategoryIcon(category: CpcbCategory): JSX.Element {
   switch (category) {
     case "Good":
       return <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />;
@@ -43,7 +44,7 @@ const CATEGORY_BADGE_CLASSES: Readonly<Record<CpcbCategory, string>> = {
 /**
  * Color-blind safe CPCB AQI severity indicator combining color, icon, numeric AQI, and category label.
  */
-export function AqiSeverityBadge({ aqi, category }: AqiSeverityBadgeProps) {
+export function AqiSeverityBadge({ aqi, category }: AqiSeverityBadgeProps): JSX.Element {
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold ${CATEGORY_BADGE_CLASSES[category]}`}

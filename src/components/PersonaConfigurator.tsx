@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
+import { useId, useState, type JSX } from "react";
 import { INPUT_LIMITS } from "@/lib/constants";
 import type {
   CommuteMode,
@@ -68,7 +68,12 @@ interface SelectFieldProps<T extends string> {
 }
 
 /** Labelled select whose callback only ever receives one of its declared option values. */
-function SelectField<T extends string>({ label, value, options, onSelect }: SelectFieldProps<T>) {
+function SelectField<T extends string>({
+  label,
+  value,
+  options,
+  onSelect,
+}: SelectFieldProps<T>): JSX.Element {
   const id = useId();
   return (
     <div>
@@ -99,7 +104,7 @@ function SelectField<T extends string>({ label, value, options, onSelect }: Sele
  * non-numeric or out-of-range input (which the field reports instead of silently clamping).
  * @param raw Raw input value.
  */
-export function parseDistanceKm(raw: string): number | undefined {
+function parseDistanceKm(raw: string): number | undefined {
   if (raw.trim() === "") return undefined;
   const value = Number(raw);
   if (!Number.isFinite(value) || value < 0 || value > INPUT_LIMITS.DAILY_DISTANCE_MAX_KM) {
@@ -110,28 +115,62 @@ export function parseDistanceKm(raw: string): number | undefined {
 
 const DISTANCE_ERROR = `Enter a distance from 0 to ${INPUT_LIMITS.DAILY_DISTANCE_MAX_KM} km.`;
 
+interface DistanceFieldProps {
+  valueKm: number;
+  onCommit: (km: number) => void;
+}
+
 /**
- * Accessible household and commute profile editor with explicit label associations.
+ * Distance input that keeps the raw text while typing, commits only valid values, and reports
+ * out-of-range input with a linked error instead of silently clamping (WCAG 3.3.1 / 3.3.3).
  */
-export function PersonaConfigurator({ profile, onChange }: PersonaConfiguratorProps) {
-  const distanceId = useId();
-  const distanceErrorId = useId();
-  const [distanceDraft, setDistanceDraft] = useState(String(profile.dailyDistanceKm));
-  const [syncedDistance, setSyncedDistance] = useState(profile.dailyDistanceKm);
+function DistanceField({ valueKm, onCommit }: DistanceFieldProps): JSX.Element {
+  const inputId = useId();
+  const errorId = useId();
+  const [draft, setDraft] = useState(String(valueKm));
+  const [syncedKm, setSyncedKm] = useState(valueKm);
   // Adopt external changes (e.g. a preset) without clobbering what the user is typing.
-  if (profile.dailyDistanceKm !== syncedDistance) {
-    setSyncedDistance(profile.dailyDistanceKm);
-    setDistanceDraft(String(profile.dailyDistanceKm));
+  if (valueKm !== syncedKm) {
+    setSyncedKm(valueKm);
+    setDraft(String(valueKm));
   }
-  const distanceInvalid =
-    distanceDraft.trim() !== "" && parseDistanceKm(distanceDraft) === undefined;
-  const update = (patch: Partial<UserProfile>) => onChange({ ...profile, ...patch });
+  const invalid = draft.trim() !== "" && parseDistanceKm(draft) === undefined;
 
   return (
-    <section
-      aria-labelledby="persona-heading"
-      className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
-    >
+    <div>
+      <label htmlFor={inputId} className="block text-sm font-medium text-slate-800">
+        Daily Round-Trip Distance (km)
+      </label>
+      <input
+        id={inputId}
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={INPUT_LIMITS.DAILY_DISTANCE_MAX_KM}
+        step={1}
+        value={draft}
+        aria-invalid={invalid}
+        aria-describedby={invalid ? errorId : undefined}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          const km = parseDistanceKm(event.target.value);
+          if (km !== undefined) onCommit(km);
+        }}
+        className={FIELD_CLASSES}
+      />
+      {invalid ? (
+        <p id={errorId} className="mt-1 text-xs font-medium text-red-900">
+          {DISTANCE_ERROR}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Section heading and short explanation of what the profile changes. */
+function ProfileIntro(): JSX.Element {
+  return (
+    <>
       <div className="flex items-center gap-2">
         <SlidersHorizontal className="h-4 w-4 text-slate-800" aria-hidden="true" />
         <h2 id="persona-heading" className="text-base font-semibold text-slate-900">
@@ -142,7 +181,22 @@ export function PersonaConfigurator({ profile, onChange }: PersonaConfiguratorPr
         Customize your routine, indoor setup, and sensitivity to recalculate health and emission
         savings in real time.
       </p>
+    </>
+  );
+}
 
+/**
+ * Accessible household and commute profile editor with explicit label associations.
+ */
+export function PersonaConfigurator({ profile, onChange }: PersonaConfiguratorProps): JSX.Element {
+  const update = (patch: Partial<UserProfile>): void => onChange({ ...profile, ...patch });
+
+  return (
+    <section
+      aria-labelledby="persona-heading"
+      className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
+    >
+      <ProfileIntro />
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <SelectField
           label="Household Persona"
@@ -156,33 +210,10 @@ export function PersonaConfigurator({ profile, onChange }: PersonaConfiguratorPr
           options={COMMUTE_OPTIONS}
           onSelect={(commuteMode) => update({ commuteMode })}
         />
-        <div>
-          <label htmlFor={distanceId} className="block text-sm font-medium text-slate-800">
-            Daily Round-Trip Distance (km)
-          </label>
-          <input
-            id={distanceId}
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={INPUT_LIMITS.DAILY_DISTANCE_MAX_KM}
-            step={1}
-            value={distanceDraft}
-            aria-invalid={distanceInvalid}
-            aria-describedby={distanceInvalid ? distanceErrorId : undefined}
-            onChange={(event) => {
-              setDistanceDraft(event.target.value);
-              const km = parseDistanceKm(event.target.value);
-              if (km !== undefined) update({ dailyDistanceKm: km });
-            }}
-            className={FIELD_CLASSES}
-          />
-          {distanceInvalid ? (
-            <p id={distanceErrorId} className="mt-1 text-xs font-medium text-red-900">
-              {DISTANCE_ERROR}
-            </p>
-          ) : null}
-        </div>
+        <DistanceField
+          valueKm={profile.dailyDistanceKm}
+          onCommit={(dailyDistanceKm) => update({ dailyDistanceKm })}
+        />
         <SelectField
           label="Home Purifier Status"
           value={profile.purifierStatus}

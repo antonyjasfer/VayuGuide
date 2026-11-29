@@ -167,6 +167,24 @@ const PURIFIER_STEP_LABEL: Readonly<Record<PurifierStatus, string>> = {
   none: "closed-peak sealing",
 };
 
+/** Ambient, safest-window and peak PM2.5 (µg/m³), with ratios filling gaps in the forecast. */
+function exposureLevels(aqi: AqiSnapshot): {
+  ambientPm25: number;
+  safestPm25: number;
+  peakPm25: number;
+} {
+  const ambientPm25 = Math.max(MIN_AMBIENT_PM25, aqi.readings.pm2_5 ?? FALLBACK_AMBIENT_PM25);
+  const safestPm25 = Math.max(
+    MIN_AMBIENT_PM25,
+    aqi.windows.safestOutdoorWindow.avgPm25 || ambientPm25 * SAFEST_TO_AMBIENT_RATIO,
+  );
+  const peakPm25 = Math.max(
+    ambientPm25,
+    aqi.windows.peakSmogWindow.avgPm25 || ambientPm25 * PEAK_TO_AMBIENT_RATIO,
+  );
+  return { ambientPm25, safestPm25, peakPm25 };
+}
+
 /**
  * Computes transparent, deterministic daily inhaled-PM2.5 reduction and weekly CO₂ /
  * tailpipe-PM2.5 savings for a live AQI snapshot and household profile.
@@ -178,15 +196,7 @@ export function calculateDirectImpact(
   aqi: AqiSnapshot,
   profile: UserProfile,
 ): ImpactBreakdownResult {
-  const ambientPm25 = Math.max(MIN_AMBIENT_PM25, aqi.readings.pm2_5 ?? FALLBACK_AMBIENT_PM25);
-  const safestPm25 = Math.max(
-    MIN_AMBIENT_PM25,
-    aqi.windows.safestOutdoorWindow.avgPm25 || ambientPm25 * SAFEST_TO_AMBIENT_RATIO,
-  );
-  const peakPm25 = Math.max(
-    ambientPm25,
-    aqi.windows.peakSmogWindow.avgPm25 || ambientPm25 * PEAK_TO_AMBIENT_RATIO,
-  );
+  const { ambientPm25, safestPm25, peakPm25 } = exposureLevels(aqi);
 
   const dailyBreathingM3 = breathingVolume(profile);
   const hoursOutdoor = outdoorHours(profile);

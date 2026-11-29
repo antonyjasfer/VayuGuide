@@ -1,6 +1,7 @@
-import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
 import { Inter } from "next/font/google";
+import { headers } from "next/headers";
+import type { Metadata, Viewport } from "next";
+import type { JSX, ReactNode } from "react";
 import "./globals.css";
 
 const inter = Inter({
@@ -28,8 +29,8 @@ export const viewport: Viewport = {
 export default async function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode;
-}>) {
+  children: ReactNode;
+}>): Promise<JSX.Element> {
   // Reading request headers opts every page into per-request rendering, which is what lets
   // Next.js stamp the proxy's CSP nonce onto its scripts (static HTML could not carry it).
   await headers();

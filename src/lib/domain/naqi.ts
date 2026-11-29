@@ -64,7 +64,7 @@ const CPCB_BREAKPOINTS: Readonly<Record<PollutantId, readonly Breakpoint[]>> = {
 };
 
 /** Display order and metadata for each pollutant. */
-export const POLLUTANTS: ReadonlyArray<{
+const POLLUTANTS: ReadonlyArray<{
   readonly id: PollutantId;
   readonly label: string;
   readonly unit: string;
