@@ -24,91 +24,91 @@ export type PollutantId = (typeof POLLUTANT_IDS)[number];
 
 /** One pollutant's concentration (CPCB units) and its CPCB sub-index. */
 export interface PollutantSubIndex {
-  pollutant: PollutantId;
-  label: string;
-  concentration: number;
-  unit: string;
-  subIndex: number;
+  readonly pollutant: PollutantId;
+  readonly label: string;
+  readonly concentration: number;
+  readonly unit: string;
+  readonly subIndex: number;
 }
 
 /** Raw Open-Meteo readings (µg/m³; CO in µg/m³ before conversion). `null` = not reported. */
 export interface PollutantReadings {
-  pm2_5: number | null;
-  pm10: number | null;
-  nitrogen_dioxide: number | null;
-  sulphur_dioxide: number | null;
-  carbon_monoxide: number | null;
-  ozone: number | null;
-  us_aqi?: number | null | undefined;
-  european_aqi?: number | null | undefined;
+  readonly pm2_5: number | null;
+  readonly pm10: number | null;
+  readonly nitrogen_dioxide: number | null;
+  readonly sulphur_dioxide: number | null;
+  readonly carbon_monoxide: number | null;
+  readonly ozone: number | null;
+  readonly us_aqi?: number | null | undefined;
+  readonly european_aqi?: number | null | undefined;
 }
 
 /** One forecast hour converted to CPCB NAQI. */
 export interface HourlyAqiPoint {
-  timeIso: string;
-  hourLabelIst: string;
-  hourIst: number;
-  pm2_5: number;
-  pm10: number;
-  cpcbAqi: number;
-  category: CpcbCategory;
+  readonly timeIso: string;
+  readonly hourLabelIst: string;
+  readonly hourIst: number;
+  readonly pm2_5: number;
+  readonly pm10: number;
+  readonly cpcbAqi: number;
+  readonly category: CpcbCategory;
   /** False when Open-Meteo returned no pollutant values for this hour (a data gap). */
-  dataAvailable?: boolean | undefined;
+  readonly dataAvailable?: boolean | undefined;
 }
 
 /** A forecast time window in IST: starts at `startHourIst`, ends (exclusive) at `endHourIst`. */
 export interface TimeWindow {
-  startLabel: string;
-  endLabel: string;
+  readonly startLabel: string;
+  readonly endLabel: string;
   /** IST hour (0–23) at which the window opens. */
-  startHourIst: number;
+  readonly startHourIst: number;
   /** IST hour (0–23) at which the window closes. */
-  endHourIst: number;
-  avgAqi: number;
-  avgPm25: number;
-  reason: string;
+  readonly endHourIst: number;
+  readonly avgAqi: number;
+  readonly avgPm25: number;
+  readonly reason: string;
 }
 
 /** The three windows derived from the 24-hour forecast plus the ventilation verdict. */
 export interface DailyWindows {
-  safestOutdoorWindow: TimeWindow;
-  safeVentilationWindow: TimeWindow;
-  peakSmogWindow: TimeWindow;
-  crossVentilationAdvised: boolean;
+  readonly safestOutdoorWindow: TimeWindow;
+  readonly safeVentilationWindow: TimeWindow;
+  readonly peakSmogWindow: TimeWindow;
+  readonly crossVentilationAdvised: boolean;
 }
 
 /** An Indian city/town returned by the geocoder. */
 export interface GeocodeLocation {
-  id: number;
-  name: string;
-  state: string;
-  country: string;
-  latitude: number;
-  longitude: number;
-  displayName: string;
+  readonly id: number;
+  readonly name: string;
+  readonly state: string;
+  readonly country: string;
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly displayName: string;
 }
 
 /** Live AQI response served by `/api/aqi`. */
 export interface AqiSnapshot {
-  location: {
-    name: string;
-    state: string;
-    latitude: number;
-    longitude: number;
+  readonly location: {
+    readonly name: string;
+    readonly state: string;
+    readonly latitude: number;
+    readonly longitude: number;
   };
-  cpcbAqi: number;
-  category: CpcbCategory;
-  dominantPollutant: string;
-  dominantPollutantId: PollutantId;
-  subIndices: PollutantSubIndex[];
-  readings: PollutantReadings;
-  hourly: HourlyAqiPoint[];
-  windows: DailyWindows;
-  source: string;
-  fetchedAtIso: string;
-  fetchedAtIst: string;
+  readonly cpcbAqi: number;
+  readonly category: CpcbCategory;
+  readonly dominantPollutant: string;
+  readonly dominantPollutantId: PollutantId;
+  readonly subIndices: readonly PollutantSubIndex[];
+  readonly readings: PollutantReadings;
+  readonly hourly: readonly HourlyAqiPoint[];
+  readonly windows: DailyWindows;
+  readonly source: string;
+  readonly fetchedAtIso: string;
+  readonly fetchedAtIst: string;
   /** False when no current pollutant values exist; AQI 0 then means "unknown", not "Good". */
-  dataAvailable?: boolean | undefined;
+  readonly dataAvailable?: boolean | undefined;
 }
 
 /** Household personas the advice is tailored to. */
@@ -152,21 +152,21 @@ export type LanguagePreference = (typeof LANGUAGES)[number];
 
 /** Household profile chosen in the UI; drives every personalised rule. */
 export interface UserProfile {
-  persona: PersonaId;
-  commuteMode: CommuteMode;
-  dailyDistanceKm: number;
-  purifierStatus: PurifierStatus;
-  sensitivity: RespiratorySensitivity;
-  language: LanguagePreference;
+  readonly persona: PersonaId;
+  readonly commuteMode: CommuteMode;
+  readonly dailyDistanceKm: number;
+  readonly purifierStatus: PurifierStatus;
+  readonly sensitivity: RespiratorySensitivity;
+  readonly language: LanguagePreference;
 }
 
 /** A one-click demo scenario (city + profile). */
 export interface EvaluatorPreset {
-  id: string;
-  label: string;
-  shortTag: string;
-  location: GeocodeLocation;
-  profile: UserProfile;
+  readonly id: string;
+  readonly label: string;
+  readonly shortTag: string;
+  readonly location: GeocodeLocation;
+  readonly profile: UserProfile;
 }
 
 /** Which engine produced an answer: Gemini, decision rules (Gemini skipped), or the fallback. */

@@ -11,6 +11,9 @@ const HTTP_STATUS = {
   GATEWAY_TIMEOUT: 504,
 } as const;
 
+/** Every error status the API can return. */
+export type HttpErrorStatus = 400 | 403 | 413 | 415 | 429 | 500 | 502 | 504;
+
 /** Headers on every API response: never cache personalised data, never sniff. */
 export const API_NO_STORE_HEADERS: Readonly<Record<string, string>> = {
   "Cache-Control": "no-store",
@@ -24,7 +27,7 @@ export const API_NO_STORE_HEADERS: Readonly<Record<string, string>> = {
  * @param headers Extra headers.
  */
 export function jsonError(
-  status: number,
+  status: HttpErrorStatus,
   message: string,
   headers: Record<string, string> = {},
 ): NextResponse {
